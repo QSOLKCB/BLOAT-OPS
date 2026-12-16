@@ -8,16 +8,31 @@
 
 An original single-player browser FPS about one independent researcher and an industry that needs 32 GB to open a text file. Built with vanilla JavaScript, WebGL2 and adapted [QwakeTF](https://github.com/QSOLKCB/QwakeTF) engine systems. No accounts, telemetry, CDN or backend.
 
-![BLOAT-OPS gameplay — the corporate ambush](docs/screenshots/combat.png)
+## Hostile Takeover
 
-**Mission 001: The Dependency Factory.** Infiltrate five industrial sectors, recover SHITPOSTER firmware, isolate two relays, shut down the BLOAT Core, survive three restructuring waves, take down the **Enterprise Solutions Architect** and extract. Fight fast Telemetry Harvesters and armoured Middleware Managers starting with the PATCH-9 semi-auto pistol, then collecting the select-fire Dependency Remover rifle with its arcing 40mm grenade launcher. SHITPOSTER MODE actually interrupts and stuns nearby visible enemies, then lets them recover.
+Choose any operation from the mission brief. Each spans five sectors and ends in a two-phase boss encounter. **Next operation** takes you to the next briefing after extraction.
+
+| Operation | Assignment | Boss |
+| --- | --- | --- |
+| 001 · The Dependency Factory | Recover SHITPOSTER firmware, cut both relays and survive three restructuring waves | Enterprise Solutions Architect |
+| 002 · Cloud Eviction | Accumulate six seconds in sight of the terminal inside the reservoir ring and survive two waves | Cloud Custodian |
+| 003 · Release Train | Cross the freight yard, trip three switches in order and clear three waves | Release Conductor |
+| 004 · Golden Parachute | Find at least two audit drives to disable the boardroom core, then survive four waves | Chief Bloat Officer |
+
+**Chase twelve medals.** Each operation tracks a clear, a special objective and an extraction with less than 75 damage taken. The first special objective is five stuns. Each later one requires finding all three audit drives in a single run. Medals accumulate across victories. Best clear times stay in this browser.
+
+**Hold Tab or controller View** for the tactical map. Look for cyan audit drives, green supplies, red gate bars and the gold objective ring. A mint-coloured Compliance Auditor can repair a nearby ally. Watch for its green tether. SHITPOSTER MODE interrupts active enemies, including the auditors.
+
+**Suspend & Return** on the pause screen saves one run locally. Reopen the game in the same browser and choose **Continue suspended run**. Saving needs browser storage and a complete input recording of up to ten minutes. Long runs still allow session checkpoints. Offline files and hosted pages use separate storage.
+
+## Play
 
 ```sh
 node tools/serve.mjs
 # Open http://127.0.0.1:8080/
 ```
 
-Desktop browser with WebGL2, with keyboard and mouse or a standard controller. **WASD** move; **mouse** aim; **Space** jump; **Shift** sprint; **LMB** fire; **RMB** rifle grenade; **B** rifle fire mode; **1/2** select; **Q** precision aim; **F** SHITPOSTER; hold **E** interact; **Esc** pause. Settings include sensitivity, FOV, audio, ability key and reduced effects.
+Desktop browser with WebGL2, with keyboard and mouse or a standard controller. **WASD** move; **mouse** aim; **Space** jump; **Shift** sprint; **LMB** fire; **RMB** rifle grenade; **B** rifle fire mode; **1/2** select; **Q** precision aim; **F** SHITPOSTER; hold **E** interact; **Esc** pause. Settings include render scale, high-contrast reticle, inverted mouse or controller look, sensitivity, FOV, audio, ability key and reduced effects.
 
 **Controller:** left stick move (click to sprint), right stick aim, **RT** fire, **LT** precision aim, **RB** 40mm, **LB** SHITPOSTER, **A** jump, hold **X** interact, **Y** weapon, **B** rifle mode, **Start** pause. The D-pad or stick also drives every menu (A select, B back). Unplugging a controller pauses.
 
@@ -25,8 +40,8 @@ Desktop browser with WebGL2, with keyboard and mouse or a standard controller. *
 
 For one-file offline play, run `node tools/build.mjs` and open `dist/BLOAT-OPS-standalone.html`. Source `index.html` redirects to that built file when opened from disk.
 
-GitHub Pages target: <https://qsolkcb.github.io/BLOAT-OPS/>. Deployment is configured for tested, maintainer-merged **main** only; this PR does not establish a live deployment.
+The GitHub Pages target is <https://qsolkcb.github.io/BLOAT-OPS/>. Only tested changes on **main** deploy.
 
-[Getting started](GETTING_STARTED.md) · [Player instructions](INSTRUCTIONS.md) · [Architecture](ARCHITECTURE.md) · [Asset licences](ASSET_LICENSES.md) · [Verification](docs/VERIFICATION.md) · [Proposed release notes](RELEASE_NOTES.md) · [Roadmap](ROADMAP.md)
+[Campaign checks](docs/HOSTILE-TAKEOVER.md) · [Getting started](GETTING_STARTED.md) · [Player instructions](INSTRUCTIONS.md) · [Architecture](ARCHITECTURE.md) · [Asset licences](ASSET_LICENSES.md) · [Verification](docs/VERIFICATION.md) · [Proposed release notes](RELEASE_NOTES.md) · [Roadmap](ROADMAP.md)
 
 **Correctness outranks speed. Bloatware is the enemy.**

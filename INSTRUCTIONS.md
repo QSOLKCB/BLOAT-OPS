@@ -15,6 +15,7 @@ BLOAT is the fictional Bureau of Legacy Architecture and Operational Transformat
 | E, held | Operate a nearby relay or the core for two continuous seconds |
 | Escape | Pause; simulation stops completely |
 | P | Toggle performance counters |
+| Tab, held | Tactical map |
 
 | Controller (standard layout) | Action |
 |---|---|
@@ -24,8 +25,21 @@ BLOAT is the fictional Bureau of Legacy Architecture and Operational Transformat
 | RB / LB | Rifle 40mm grenade / SHITPOSTER MODE |
 | A / X, held / Y / B | Jump / interact / switch weapon / rifle mode |
 | Start | Pause and resume |
+| View / Back, held | Tactical map |
 
 In menus the D-pad or stick moves between buttons, A selects, left/right changes a setting and B goes back or resumes. After a controller connects, and whenever play starts, resumes or pauses, release every button and stick once before it responds, so a button held through a menu never fires or jumps. Unplugging a controller pauses the game.
+
+## Choosing an operation
+
+All four operations are available immediately. In 002–004 the rifle is in the entry bay. Enter the amber firmware beacon after clearing the next room. Compliance Auditors periodically repair a nearby ally in sight. A stun interrupts repair. Audit drives restore up to 35 health and, after firmware unlock, 50 charge. Collect all three in one winning run for the special medal. In 001 earn it by stunning five enemies instead. Every operation also awards a clear medal and a medal for winning with under 75 cumulative damage. Healing does not reduce damage already taken.
+
+- **Cloud Eviction** requires six accumulated seconds within the marked ring with the control desk in sight. You can leave and return. The two defence waves and the hold must both finish.
+- **Release Train** requires the three switches in the order marked. Each takes two continuous seconds.
+- **Golden Parachute** requires two audit drives before core shutdown. Backtrack through open doors if necessary. Four waves follow.
+
+Hold **Tab** or **View** to inspect the layout while the simulation continues. The map marks supplies in green, drives in cyan and hostiles and closed gates in red. Follow the gold circle to the current objective.
+
+## Operation 001 and shared controls
 
 You start with the **PATCH-9**, a semi-auto pistol (30 damage). Each left-button press fires once, with no artificial semi-auto cooldown. Holding the button does not repeat. Quick down/up clicks between frames are retained and consumed by the 60 Hz simulation, with a safety bound of eight presses per tick.
 
@@ -39,11 +53,11 @@ Solid geometry blocks shots and blast visibility. Explosions can hurt you at red
 
 Clear intake security and follow the amber objective marker to recover the firmware. This unlocks SHITPOSTER MODE and fills its meter. At 100 charge, activate it to suspend visible enemies within 470 world units (about 12 displayed metres). It interrupts pending attacks, stuns for three seconds, shows an electronic reaction and floating insults, and produces a four-second disruption effect. It costs the full meter and has a 15-second cooldown. Stunned targets have six seconds of immunity after recovery. Damage, kills and relay objectives refill charge. A nearby wall can protect enemies from the pulse. Holding the key cannot repeatedly trigger it.
 
-Survive the ambush, then clear the middleware hall and hold E at both relay consoles. Clear core security and hold E at the BLOAT Core console. Defeat all three finite reinforcement waves before the extraction gate opens. Enter the amber extraction beacon to win. The HUD arrow and small floor plan track progress. Closed security gates block players, projectiles and disruption visibility.
+Survive the ambush, then clear the middleware hall and hold E at both relay consoles. Clear core security and hold E at the BLOAT Core console. Defeat three reinforcement waves, the Architect and its escort to open the extraction gate. Enter the amber extraction beacon to win. The HUD arrow and small floor plan track progress. Closed security gates block players, projectiles and disruption visibility.
 
-Health reaching zero ends the run. **Restart mission** starts again in the engineering bay with the same seed. There are no mid-mission checkpoints or save files in this slice. Settings persist locally where browser storage is available.
+Health reaching zero ends the run. **Restart mission** starts again in the engineering bay with the same seed. Use the pause menu to restart a checkpoint or suspend the run. Settings persist locally where browser storage is available.
 
-Settings can lower audio volume to zero, reduce disruption/flashing effects, and turn off camera recoil and movement bob. Recoil animation remains visible on the weapon. Desktop keyboard/mouse play is the supported interaction mode.
+Settings can lower audio volume to zero, reduce disruption/flashing effects, and turn off camera recoil and movement bob. Recoil animation remains visible on the weapon. Set the render scale between 60% and 100% independently of the HUD. High contrast mode brightens the reticle. Clicking to recapture the pointer consumes that click.
 
 ## The Enterprise Solutions Architect
 
@@ -52,5 +66,9 @@ After the third restructuring wave, the **Enterprise Solutions Architect** joins
 ## Checkpoints and replays
 
 Each completed objective saves an exact checkpoint for this session. **Restart from checkpoint** on the pause or defeat screen returns you to that moment with the same health, ammunition and enemies; **Restart mission** starts over. Checkpoints are not kept after you close the page.
+
+**Suspend & Return** saves one active run, replacing the previous slot. On reopening the same file or site in the same browser, select **Continue suspended run**. The game reconstructs the run from its inputs and checks the result before resuming. The resumed position becomes your new in-session checkpoint. Winning a resumed run removes that save. Clearing browser data also removes medals, times, settings and saved runs. Local-file storage behaviour depends on the browser.
+
+The input recorder holds 36,000 ticks (ten minutes). After that, you can keep playing and restart session checkpoints, but cannot suspend the current position or produce a complete replay. A full or blocked storage area leaves the game paused.
 
 **Export replay** downloads the current run's inputs. **Verify or watch a replay** on the mission brief loads such a file: it is checked for this exact mission build and for completeness, replayed headlessly to confirm the recorded result, and can then be watched (Esc, Start or B stops playback). Files from other builds, truncated recordings and malformed inputs are rejected with the reason and never played.

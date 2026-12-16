@@ -10,12 +10,12 @@ QwakeTF's CTF rules, nine-class system, original map, bot roles, weapon inventor
 
 ## Game layer
 
-- `src/game/level.js`: five original industrial sectors, cover, lights, signs, gates, spawns, supply points and finite encounter definitions.
+- `src/game/level.js`: the original factory and a shared sector builder. `operations.js` describes the three additional layouts, portals, encounter rosters and mission points.
 - `simulation.js`: authoritative tick state, player physics, damage, supplies, terminal outcomes and snapshots.
 - `enemies.js`: two defined enemy roles, bounded navigation, attack wind-up, projectile firing, stun recovery and separation.
 - `weapons.js`: seeded pistol/rifle spread, swept hitscan/projectile collision, splash visibility and ammunition.
 - `ability.js`: charge/cost, 240-tick effect, 180-tick stun, 360-tick post-stun immunity and 900-tick cooldown.
-- `objectives.js`: ordered mission state machine, two-second interactions, three finite final waves, extraction.
+- `objectives.js`: ordered mission state machine, two-second interactions, two to four finite waves, operation-specific completion conditions, boss escalation and extraction.
 
 Every simulation tick is 1/60 second. The order is input normalization → tick increment/aim/weapon selection → player movement → ability activation → player weapon fire → enemies in stable ID order → projectiles in insertion order/damage → weapon pickup/supplies → objectives → gate state. Dead players end the update before objective progression. Timers use integer ticks. Render frames feed an accumulator; long stalls are clamped to 250 ms (15 ticks), causing deliberate slow motion instead of an unbounded catch-up loop. Pausing/blur resets the accumulator and input state.
 
@@ -31,7 +31,7 @@ The raw Node/Chromium comparison exposed a final player-coordinate difference of
 
 ## Presentation and assets
 
-`main.js` connects input/UI, fixed-clock stepping, events, rendering and audio. `hud.js`, `effects.js`, `sound.js` and `assets.js` keep presentation separate. The 3D level is lightmapped once at startup and grouped by texture. World props reuse brush meshes. There are no runtime dependencies.
+`main.js` connects input/UI, fixed-clock stepping, events, rendering and audio. `hud.js`, `effects.js`, `sound.js` and `assets.js` keep presentation separate. Each level is lightmapped on first selection and grouped by texture. The shell retains up to four scenes and shares loaded actor models across them. `industrial.js` generates local textures and decorative meshes. `radar.js` reads the live collision brushes, movers and pickups. World props reuse brush meshes. There are no runtime dependencies.
 
 Quaternius glTF skins are sampled offline into 35 animation poses per character (idle, run, attack, hit reaction, death), converted to QwakeTF's compact MDL delivery format with per-model colour palettes. This avoids shipping a skeletal runtime/FBX loader. Source URLs, original file hashes, converted hashes, clip names and quantization precision are retained. Guns are converted from genuine OBJ meshes. Enemy held guns use an approximate separate transform, not skeletal hand attachments; improvements belong in the roadmap.
 
@@ -59,8 +59,15 @@ The player begins with PATCH-9; rifle ownership is granted by the intake pickup 
 
 `Simulation.fromSnapshot()` rebuilds a run from `snapshot()`. Every field gameplay reads is either serialized or a per-kind constant; the `pmove` fields not serialized are rewritten at the start of each move or are write-only. `encodeState`/`decodeState` preserve `-0` and non-finite numbers through JSON. `tests/checkpoint.test.mjs` restores at every 150th tick and every objective boundary of the retained mission. It requires the identical raw state on every later tick and the pinned final digest.
 
-The shell saves a checkpoint (state, digest and the inputs that led there) whenever the objective stage changes, in memory only. A restore must reproduce the stored digest or the mission restarts from the beginning. Replay files (`format: "bloat-ops-replay"`, input version 2) carry a `level` identity hash of collision geometry, gates, mission points and encounters. `src/game/replay.js` rejects other builds, truncated recordings, tick-count mismatches and any input with unknown fields, wrong types or out-of-range values before anything is played.
+The shell saves a session checkpoint (state, digest and the inputs that led there) whenever the objective stage changes, in memory only. A restore must reproduce the stored digest or the mission restarts from the beginning. Replay files (`format: "bloat-ops-replay"`, input version 2) carry a `level` identity hash of collision geometry, gates, mission points and encounters. `src/game/replay.js` rejects other builds, truncated recordings, tick-count mismatches and any input with unknown fields, wrong types or out-of-range values before anything is played.
 
 ## The Enterprise Solutions Architect
 
 `architect` is an enemy kind (1,500 health) that reuses the manager mesh at 1.18× with a tint. Volleys fan evenly across ±12° (3 bolts) or, once escalated, ±24° (5 bolts, 55-tick interval); each bolt still respects the projectile cap. `ENEMIES.architect.stun` (60 ticks) gives explicit stun resistance with the normal immunity window. Escalation is decided in `updateObjectives` at the end of a tick, exactly once, and spawns encounter 9 through the bounded `spawnEncounter`. Snapshot version 3 adds `phase2` for enemies that have it, so other enemies serialize exactly as before. The third gate opens at stage 7, after the Architect.
+
+
+## Campaign state
+
+Operation 001 retains its v3 snapshot shape and its existing replay level ID. Operations 002–004 include the operation index, audit-drive bit mask and upload tick counter in snapshots. Replay IDs incorporate the new layouts, rosters, mission locations, drive positions, wave counts and boss encounter index. Presentation data such as light colours stays outside gameplay identity. The optional replay operation field selects a candidate scene. The level digest and input validator still determine acceptance.
+
+Suspend stores a bounded replay in `bloat-ops.suspend.1`. Continue re-simulates valid commands, rejects terminal runs and requires a matching digest. Only the reconstructed simulation supplies the session checkpoint. FNV digests check reproducibility, without claiming tamper resistance. Best times and three-bit medal masks live separately in `bloat-ops.career.1`. Replay playback does not award medals.

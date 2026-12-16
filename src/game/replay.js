@@ -1,6 +1,6 @@
 // Replay files: identity, strict validation and headless verification. Pure game-layer code.
 import { Simulation } from './simulation.js';
-import { SPAWN, RIFLE_PICKUP, POWERUP, RELAYS, CORE, EXTRACT, SUPPLIES, ENCOUNTERS } from './level.js';
+
 
 export const REPLAY_FORMAT = 'bloat-ops-replay', REPLAY_VERSION = 2, MAX_REPLAY_TICKS = 36000;
 
@@ -11,7 +11,8 @@ export function levelId(map) {
   return fnv(JSON.stringify({
     brushes: map.world.brushes.map(b => [b.mins, b.maxs, b.contents]),
     gates: map.gates.map(g => [g.origin, g.brushes.map(b => [b.mins, b.maxs])]),
-    points: [SPAWN, RIFLE_PICKUP, POWERUP, RELAYS, CORE, EXTRACT, SUPPLIES], encounters: ENCOUNTERS,
+    points: [map.spawn,map.rifle,map.power,map.relay,map.core,map.extract,map.pickups], encounters: map.encounters,
+    ...(map.index?{operation:map.index,drives:map.drives,waves:map.op.waves,bossIndex:map.bossIndex}:{}),
   }));
 }
 

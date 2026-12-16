@@ -9,7 +9,7 @@ layout(location=0) in vec3 aPos; layout(location=1) in vec2 aUV; layout(location
 uniform mat4 uVP; out vec2 vUV; out vec2 vLM; out vec3 vPos; out vec3 vNrm;
 void main(){ vUV=aUV; vLM=aLM; vPos=aPos; vNrm=aNrm; gl_Position=uVP*vec4(aPos,1.0); }`;
 const WORLD_FS = `#version 300 es
-precision mediump float; in vec2 vUV; in vec2 vLM; in vec3 vPos; in vec3 vNrm;
+precision highp float; uniform vec3 uViewer; uniform vec3 uAccent; in vec2 vUV; in vec2 vLM; in vec3 vPos; in vec3 vNrm;
 uniform sampler2D uTex; uniform sampler2D uLM; uniform float uTime; uniform int uMode; uniform float uAlpha;
 uniform int uNumDL; uniform vec4 uDL[8]; uniform vec3 uDLC[8]; uniform vec3 uFlat;
 out vec4 fragColor;
@@ -21,7 +21,27 @@ void main(){
   vec3 light = (uMode==2) ? uFlat : (uMode==3) ? max(texture(uLM, vLM).rgb * 2.0, vec3(1.0)) : texture(uLM, vLM).rgb * 2.0;
   for(int i=0;i<8;i++){ if(i>=uNumDL) break; vec3 d = uDL[i].xyz - vPos; float r = uDL[i].w; float dist = length(d);
     float a = max(0.0, 1.0 - dist/r); float nd = max(0.0, dot(normalize(d), vNrm))*0.6+0.4; light += uDLC[i]*a*a*nd*2.0; }
-  fragColor = vec4(tex.rgb*light, uAlpha);
+  vec3 color = tex.rgb * light;
+  if (uMode == 0) {
+    vec3 view = uViewer - vPos;
+    float distanceToEye = max(length(view), .01);
+    view /= distanceToEye;
+    float edge = pow(1.0-clamp(dot(view,vNrm),0.0,1.0),3.0);
+    vec3 reflection = reflect(-view,vNrm);
+    // Broad overhead strips on brushed deck panels. Their apparent
+    // position follows the eye, while the baked map supplies local colour.
+    if(vNrm.z>.9 && vPos.z<2.0){
+      vec2 ceiling = vPos.xy + reflection.xy * (220.0 / max(.12,reflection.z));
+      float band = abs(abs(ceiling.y)-82.0);
+      float spec = exp(-band*.024)*(.45+.55*smoothstep(-.9,.6,cos(ceiling.x*.02417-3.14)));
+      color += light * (vec3(.19,.24,.29)*spec + .07*edge) * tex.r;
+    }
+    color += edge*.055*vec3(.34,.65,1.0);
+    color = mix(color,vec3(.08,.12,.18)+uAccent*.11,smoothstep(110.0,2100.0,distanceToEye)*.67);
+  }else if (uMode==2 && dot(vNrm,vNrm)>.1){
+    color *= .78 + dot(vNrm,vec3(-.19,-.17,.35));
+  }
+  fragColor = vec4(color, uAlpha);
 }`;
 const SKY_VS = `#version 300 es
 layout(location=0) in vec3 aPos; uniform mat4 uVP; out vec3 vPos; void main(){ vPos=aPos; gl_Position=uVP*vec4(aPos,1.0); }`;
@@ -103,7 +123,7 @@ export class Renderer {
     this.brushModels = [];
   }
   resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2) * (this.renderScale ?? 1);
     const w = Math.floor(this.canvas.clientWidth * dpr), h = Math.floor(this.canvas.clientHeight * dpr);
     if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; }
     this.gl.viewport(0, 0, w, h);
@@ -288,6 +308,8 @@ export class Renderer {
     const p = this.pWorld; gl.useProgram(p.prog);
     gl.uniformMatrix4fv(p.u.uVP, false, this.vp); gl.uniform1f(p.u.uTime, this.time); gl.uniform1i(p.u.uMode, 0); gl.uniform1f(p.u.uAlpha, 1);
     this.setDLights(p);
+    gl.uniform3fv(p.u.uViewer,this.eye);
+    gl.uniform3fv(p.u.uAccent,this.accent||[1,.5,.1]);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.lightmap.tex); gl.uniform1i(p.u.uLM, 1);
     gl.activeTexture(gl.TEXTURE0); gl.uniform1i(p.u.uTex, 0);
     for (const g of this.worldGroups) { gl.uniform1i(p.u.uMode, g.full ? 3 : 0); gl.bindTexture(gl.TEXTURE_2D, g.tex.tex); gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.count, gl.UNSIGNED_INT, 0); }

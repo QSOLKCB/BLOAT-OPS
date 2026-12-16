@@ -101,6 +101,19 @@
      "notes": "Took exact model/brush bounds, frustum planes and sphereVisible(), per-frame dynamic-light packing with per-program upload, once-per-VP model matrix upload and retained grow-only dynamic buffers. Kept the BLOAT-OPS reused light arrays, CCW winding for converted meshes and zero dynamic lights for local-space brush models, which now also invalidate the per-program light cache."
     }
    ]
+  },
+  {
+   "source": "BLOAT-OPS local rendering changes",
+   "base": "b92ecf10036f371ea68929cb5eb7cacbb7aa4a71",
+   "files": [
+    {
+     "path": "src/engine/renderer.js",
+     "previous_sha256": "7a39602f75192d708cbac5d1558e9ebee789731fcef1c8e8f840894c44a56b98",
+     "result_sha256": "b5fb3c57372745d7a81254440cbec09f7ae604bdc134d03184292256665b30c9",
+     "modified": true,
+     "notes": "Original high precision deck highlights, distance haze and local brush face shading plus operator-selectable render scale. No new upstream import."
+    }
+   ]
   }
  ]
 }

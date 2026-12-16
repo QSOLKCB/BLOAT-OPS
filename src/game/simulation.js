@@ -3,7 +3,7 @@ import { playerMove } from '../engine/pmove.js';
 import { PL_MINS, PL_MAXS } from '../engine/defs.js';
 import { World, MASK_PLAYER } from '../engine/world.js';
 import { Random } from './random.js';
-import { SPAWN, RIFLE_PICKUP, SUPPLIES, ENCOUNTERS } from './level.js';
+
 import { ENEMIES, updateEnemies } from './enemies.js';
 import { activateAbility } from './ability.js';
 import { updateWeapons, updateProjectiles } from './weapons.js';
@@ -18,22 +18,24 @@ export function normalizeInput(input={}) {
 export class Simulation {
   constructor(map,nav,seed=0xB10A7001) {
     this.map=map;this.world=Object.assign(new World(),map.world,{movers:map.gates.map(g=>({...g})),stamp:new Int32Array(map.world.stamp.length),curStamp:1});this.nav=nav;this.seed=seed>>>0;this.rng=new Random(seed);
-    this.tick=0;this.status='playing';this.nextId=1;this.stage=0;this.relays=[false,false];this.wave=0;this.waveAt=0;
+    this.tick=0;this.status='playing';this.nextId=1;this.stage=0;this.wave=0;this.waveAt=0;
     this.interactTicks=0;this.interactId='';this.enemies=[];this.projectiles=[];this.events=[];
     this.stats={shots:0,hits:0,kills:0,damageTaken:0,stuns:0,activations:0};this.lastAbility=false;this.lastFireHeld=false;this.lastAltHeld=false;this.lastMode=false;
-    this.player=this.actor(SPAWN,240);Object.assign(this.player,{id:0,health:125,maxHealth:125,angles:[0,0,0],ammo:[120,0,0],hasRifle:false,rifleAuto:true,weapon:0,nextFire:0,nextGrenade:0,lastAlt:false,lastFire:-100,lastWeapon:0,unlocked:false,charge:0,abilityUntil:0,abilityReady:0,aiming:false});
-    this.supplies=SUPPLIES.map((origin,id)=>({id,origin:origin.slice(),used:false}));
+    this.player=this.actor(map.spawn,240);Object.assign(this.player,{id:0,health:125,maxHealth:125,angles:[0,0,0],ammo:[120,0,0],hasRifle:false,rifleAuto:true,weapon:0,nextFire:0,nextGrenade:0,lastAlt:false,lastFire:-100,lastWeapon:0,unlocked:false,charge:0,abilityUntil:0,abilityReady:0,aiming:false});
+    this.drives=0;this.upload=0;this.relays=map.relay.map(()=>false);
+    this.supplies=map.pickups.map((origin,id)=>({id,origin:origin.slice(),used:false}));
     this.spawnEncounter(0);
   }
   actor(origin,speed) {return {origin:origin.slice(),prevOrigin:origin.slice(),velocity:[0,0,0],mins:PL_MINS,maxs:PL_MAXS,speed,onGround:false,waterLevel:0,waterType:0,jumpHeld:false,dead:false,trace:(a,b,mn,mx)=>this.world.trace(a,b,mn,mx,MASK_PLAYER),pointContents:p=>this.world.pointContents(p)};}
   eye(a) {return v3.add(a.origin,[0,0,22]);}
   clearHull(a,b) {return this.world.trace(a,b,PL_MINS,PL_MAXS,MASK_PLAYER).fraction===1;}
+  get driveCount(){return this.map.drives.filter((_,i)=>this.drives&(1<<i)).length;}
   get alive() {return this.enemies.reduce((n,e)=>n+!e.dead,0);}
   emit(type,data={}) {if(this.events.length<128)this.events.push({type,tick:this.tick,...data});}
   spawnEncounter(index) {
     // Remove old corpses only at encounter boundaries; no unbounded object accumulation.
     this.enemies=this.enemies.filter(e=>!e.dead);
-    for(const [kind,x,y] of ENCOUNTERS[index]) {
+    for(const [kind,x,y] of this.map.encounters[index]) {
       if(this.enemies.length>=MAX_ENEMIES) break;
       const def=ENEMIES[kind],e=this.actor([x,y,25],def.speed);
       Object.assign(e,{id:this.nextId++,kind,health:def.health,maxHealth:def.health,angles:[0,180,0],state:'idle',awake:index>0,windup:0,nextAttack:this.tick+100,stunUntil:0,immuneUntil:0,nextPath:0,path:[],pathIndex:0,heardShot:-999,lastDamage:-999,deathTick:0});
@@ -62,16 +64,23 @@ export class Simulation {
     updateEnemies(this);
     updateProjectiles(this);
     if(this.status!=='playing')return;
-    if(!p.hasRifle&&this.stage>=1&&v3.dist(p.origin,RIFLE_PICKUP)<55){p.hasRifle=true;p.weapon=1;p.ammo[1]=180;p.ammo[2]=8;this.emit('weaponPickup',{text:'DEPENDENCY REMOVER ACQUIRED / B: SEMI-AUTO / RMB: 40mm'});}
+    if(!p.hasRifle&&(this.map.index||this.stage>=1)&&v3.dist(p.origin,this.map.rifle)<55){p.hasRifle=true;p.weapon=1;p.ammo[1]=180;p.ammo[2]=8;this.emit('weaponPickup',{text:'DEPENDENCY REMOVER ACQUIRED / B: SEMI-AUTO / RMB: 40mm'});}
     for(const s of this.supplies)if(!s.used&&v3.dist(s.origin,p.origin)<46&&(p.health<p.maxHealth||p.ammo[0]<120||(p.hasRifle&&(p.ammo[1]<180||p.ammo[2]<8)))) {
       s.used=true;p.health=Math.min(p.maxHealth,p.health+55);p.ammo[0]=Math.min(300,p.ammo[0]+90);if(p.hasRifle){p.ammo[1]=Math.min(300,p.ammo[1]+90);p.ammo[2]=Math.min(20,p.ammo[2]+4);}this.emit('supply');
+    }
+    for(const [i,pos] of this.map.drives.entries()){
+      if(this.drives&(1<<i)||v3.dist(p.origin,pos)>55||!this.world.lineClear(this.eye(p),pos))continue;
+      this.drives|=1<<i;
+      p.health=Math.min(p.maxHealth,p.health+35);
+      if(p.unlocked)p.charge=Math.min(100,p.charge+50);
+      this.emit('drive',{text:'AUDIT DRIVE '+this.driveCount+' / 3  +  RECOVERY PATCH'});
     }
     updateObjectives(this,input);
     this.world.movers.forEach((gate,i)=>gate.solid=this.stage<GATE_STAGES[i]);
   }
   snapshot() {
     const actor=a=>({id:a.id,origin:a.origin,velocity:a.velocity,angles:a.angles,health:a.health,dead:a.dead,onGround:a.onGround,jumpHeld:a.jumpHeld,waterLevel:a.waterLevel,waterType:a.waterType});
-    return {version:SNAPSHOT_VERSION,seed:this.seed,rng:this.rng.state,tick:this.tick,nextId:this.nextId,status:this.status,stage:this.stage,relays:this.relays,wave:this.wave,waveAt:this.waveAt,interactTicks:this.interactTicks,interactId:this.interactId,lastAbility:this.lastAbility,lastFireHeld:this.lastFireHeld,lastAltHeld:this.lastAltHeld,lastMode:this.lastMode,
+    return {...(this.map.index?{operation:this.map.index,drives:this.drives,upload:this.upload}:{}),version:SNAPSHOT_VERSION,seed:this.seed,rng:this.rng.state,tick:this.tick,nextId:this.nextId,status:this.status,stage:this.stage,relays:this.relays,wave:this.wave,waveAt:this.waveAt,interactTicks:this.interactTicks,interactId:this.interactId,lastAbility:this.lastAbility,lastFireHeld:this.lastFireHeld,lastAltHeld:this.lastAltHeld,lastMode:this.lastMode,
       player:{...actor(this.player),ammo:this.player.ammo,hasRifle:this.player.hasRifle,rifleAuto:this.player.rifleAuto,nextGrenade:this.player.nextGrenade,lastAlt:this.player.lastAlt,weapon:this.player.weapon,nextFire:this.player.nextFire,lastFire:this.player.lastFire,lastWeapon:this.player.lastWeapon,unlocked:this.player.unlocked,charge:this.player.charge,abilityUntil:this.player.abilityUntil,abilityReady:this.player.abilityReady,aiming:this.player.aiming},
       enemies:this.enemies.map(e=>({...actor(e),kind:e.kind,phase2:e.phase2,state:e.state,awake:e.awake,windup:e.windup,nextAttack:e.nextAttack,stunUntil:e.stunUntil,immuneUntil:e.immuneUntil,nextPath:e.nextPath,path:e.path,pathIndex:e.pathIndex,heardShot:e.heardShot,deathTick:e.deathTick,lastDamage:e.lastDamage})),
       projectiles:this.projectiles.map(p=>({...p,prevOrigin:undefined})),supplies:this.supplies.map(s=>s.used),stats:this.stats};
@@ -81,7 +90,9 @@ export class Simulation {
   // with the identical raw state on every later tick.
   static fromSnapshot(map,nav,snap) {
     if(!snap||snap.version!==SNAPSHOT_VERSION) throw new Error('Unsupported snapshot version '+snap?.version);
+    if((snap.operation??0)!==map.index)throw Error('Checkpoint belongs to another operation');
     const g=new Simulation(map,nav,snap.seed),copy=v=>Array.isArray(v)?v.slice():v;
+    if(map.index){g.drives=snap.drives;g.upload=snap.upload;}
     g.rng.state=snap.rng>>>0;
     for(const k of ['tick','nextId','status','stage','wave','waveAt','interactTicks','interactId','lastAbility','lastFireHeld','lastAltHeld','lastMode'])g[k]=snap[k];
     g.relays=snap.relays.slice();g.stats={...snap.stats};g.events=[];

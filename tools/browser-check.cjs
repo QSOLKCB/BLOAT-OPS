@@ -22,7 +22,9 @@ const root=path.resolve(__dirname,'..'),fixture=JSON.parse(fs.readFileSync(path.
    // Settings persist and can reduce effects / rebind the defining ability.
    await page.getByRole('button',{name:'CONTROLS & SETTINGS'}).first().click();await page.locator('#ability-key').selectOption('KeyG');await page.locator('#reduced').check();await page.locator('#shake').uncheck();await page.locator('#volume').fill('0');await page.getByRole('button',{name:'SAVE & RETURN'}).click();
    await page.getByRole('button',{name:'BEGIN OPERATION'}).click();await page.waitForFunction(()=>bloat.screen==='playing');
-   const startX=await page.evaluate(()=>bloat.sim.player.origin[0]);await page.keyboard.down('w');await page.waitForTimeout(450);await page.keyboard.up('w');assert(await page.evaluate(()=>bloat.sim.player.origin[0])>startX+10);
+   const startX=await page.evaluate(()=>bloat.sim.player.origin[0]);await page.waitForFunction(()=>document.pointerLockElement===document.getElementById('game'));
+   assert.equal(await page.evaluate(()=>bloat.sim.stats.shots),0,'capture click must not fire');
+   await page.keyboard.down('w');await page.waitForFunction(x=>bloat.sim.player.origin[0]>x+10,startX);await page.keyboard.up('w');assert(await page.evaluate(()=>bloat.sim.player.origin[0])>startX+10);
    // Pistol ownership and edge capture: hold fires once; quick clicks are retained.
    await page.keyboard.press('2');assert.equal(await page.evaluate(()=>bloat.sim.player.weapon),0);
    let shots=await page.evaluate(()=>bloat.sim.stats.shots);await page.mouse.down();await page.waitForTimeout(250);await page.mouse.up();assert.equal(await page.evaluate(()=>bloat.sim.stats.shots),shots+1);
@@ -31,7 +33,7 @@ const root=path.resolve(__dirname,'..'),fixture=JSON.parse(fs.readFileSync(path.
    await page.screenshot({path:path.join(root,'test-results',`${name}-pistol.png`),timeout:60000});
    // Arrange only the pickup boundary; the simulation grants ownership itself.
    await page.evaluate(()=>{const g=bloat.sim;g.enemies=[];g.stage=1;g.player.origin=[1180,0,25];g.player.velocity=[0,0,0];});await page.waitForFunction(()=>bloat.sim.player.hasRifle);assert.equal(await page.evaluate(()=>bloat.sim.player.weapon),1);
-   shots=await page.evaluate(()=>bloat.sim.stats.shots);await page.mouse.down();await page.waitForTimeout(300);await page.mouse.up();assert(await page.evaluate(()=>bloat.sim.stats.shots)>=shots+2);
+   shots=await page.evaluate(()=>bloat.sim.stats.shots);await page.mouse.down();await page.waitForFunction(n=>bloat.sim.stats.shots>=n+2,shots);await page.mouse.up();assert(await page.evaluate(()=>bloat.sim.stats.shots)>=shots+2);
    await page.keyboard.press('b');await page.waitForFunction(()=>!bloat.sim.player.rifleAuto);shots=await page.evaluate(()=>bloat.sim.stats.shots);await page.mouse.down();await page.waitForTimeout(250);await page.mouse.up();assert.equal(await page.evaluate(()=>bloat.sim.stats.shots),shots+1);
    const grenades=await page.evaluate(()=>bloat.sim.player.ammo[2]);await page.mouse.down({button:'right'});await page.waitForTimeout(250);await page.mouse.up({button:'right'});assert.equal(await page.evaluate(()=>bloat.sim.player.ammo[2]),grenades-1);
    await page.keyboard.press('Escape');await page.waitForFunction(()=>bloat.screen==='pause');const paused=await page.evaluate(()=>bloat.sim.tick);await page.waitForTimeout(150);assert.equal(await page.evaluate(()=>bloat.sim.tick),paused);
@@ -62,6 +64,34 @@ const root=path.resolve(__dirname,'..'),fixture=JSON.parse(fs.readFileSync(path.
      throw error;
    }
    console.log(`CAPTURED ${name} combat screenshot in ${Date.now()-captureStarted}ms`);
+   // Select each operation from the actual browser UI and check the
+   // offline suspend/restore path including replay history and pointer capture.
+   await page.evaluate(()=>bloat.brief());
+   for(const i of [1,2,3]){
+     console.log('TEST',name,'operation',i+1);
+     await page.locator('.operation').nth(i).click();
+     await page.waitForFunction(i=>bloat.ready&&bloat.map.index===i,i,{timeout:60000});
+     await page.click('#start');
+     await page.waitForFunction(()=>bloat.sim.tick>=5&&document.pointerLockElement);
+     assert.equal(await page.evaluate(()=>bloat.sim.stats.shots),0);
+     await page.keyboard.down('Tab');
+     await page.waitForFunction(()=>bloat.keys.has('Tab'));
+     await page.keyboard.up('Tab');
+     await page.keyboard.press('Escape');await page.waitForFunction(()=>bloat.screen==='pause');
+     assert.equal(await page.evaluate(()=>bloat.renderer.gl.getError()),0);
+     if(i===1){
+       const digest=await page.evaluate(()=>bloat.sim.digest());
+       await page.click('#suspend');
+       await page.reload();
+       await page.waitForFunction(()=>window.bloat?.ready,null,{timeout:90000});
+       assert.equal(await page.evaluate(()=>bloat.map.index),1,'open the suspended operation on reload');
+       await page.click('#continue');
+       await page.waitForFunction(()=>bloat.screen==='playing');
+       assert.equal(await page.evaluate(()=>bloat.checkpoint.digest),digest);
+       await page.keyboard.press('Escape');await page.waitForFunction(()=>bloat.screen==='pause');
+     }
+     await page.click('#quit');
+   }
    assert.deepEqual(errors,[],`${name} console/resources`);assert(!requests.some(u=>/^https?:/.test(u)&&!u.startsWith(`http://127.0.0.1:${server.address().port}/`)),'No external runtime requests');
    report.push({mode:name,browser:await browser.version(),loadMs,requests:requests.length,consoleErrors:errors,replayDigest:replay.digest,performance:perf});console.log('PASS',name,JSON.stringify(report.at(-1)));await page.close();
  }

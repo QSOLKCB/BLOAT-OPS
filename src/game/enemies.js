@@ -4,6 +4,10 @@ import { MAX_PROJECTILES } from './weapons.js';
 export const ENEMIES = Object.freeze({
   harvester: {name:'TELEMETRY HARVESTER',health:72,speed:190,range:420,damage:8,windup:30,interval:95,model:'harvester'},
   manager: {name:'MIDDLEWARE MANAGER',health:180,speed:105,range:650,damage:16,windup:50,interval:125,model:'manager'},
+  auditor: {name:'COMPLIANCE AUDITOR',health:105,speed:145,range:485,damage:6,windup:38,interval:108,model:'harvester',tint:[.12,1,.76,.56]},
+  custodian: {name:'CLOUD CUSTODIAN',health:1320,speed:130,range:790,damage:9,windup:38,interval:75,model:'manager',scale:1.25,tint:[0,.8,1,.48],stun:72,boss:true,volley:3,spread:18,phase2:{interval:51,volley:7,spread:36}},
+  conductor: {name:'RELEASE CONDUCTOR',health:1620,speed:166,range:570,damage:13,windup:31,interval:65,model:'harvester',scale:1.4,tint:[1,.27,.04,.5],stun:60,boss:true,volley:3,spread:14,phase2:{interval:44,volley:5,spread:24}},
+  chair: {name:'CHIEF BLOAT OFFICER',health:1850,speed:110,range:880,damage:12,windup:45,interval:82,model:'manager',scale:1.35,tint:[.7,.21,1,.48],stun:54,boss:true,volley:5,spread:20,phase2:{interval:53,volley:9,spread:41}},
   // Boss: reuses the CC0 manager mesh, scaled and tinted. Spread volleys; SHITPOSTER stuns it for 60 ticks
   // instead of 180. At half health it escalates once (faster, wider volleys) and calls two bounded adds.
   architect: {name:'ENTERPRISE SOLUTIONS ARCHITECT',health:1500,speed:95,range:720,damage:12,windup:42,interval:85,model:'manager',scale:1.18,tint:[.55,.18,.75,.22],stun:60,boss:true,volley:3,spread:12,phase2:{interval:55,volley:5,spread:24}},
@@ -20,6 +24,16 @@ export function updateEnemies(g) {
     if((d<1050 && see) || g.tick-e.heardShot<180) e.awake=true;
     if(!e.awake) { e.state='idle'; continue; }
     const def=ENEMIES[e.kind];
+    // A visible green tether shows who was repaired. Stun interrupts the
+    // pulse, and auditors cannot sustain each other or revive dead actors.
+    if(e.kind==='auditor' && (g.tick+e.id*17)%180===0){
+      const ally=g.enemies.find(a=>a.kind!=='auditor'&&!a.dead&&a.health<a.maxHealth&&
+        v3.dist(e.origin,a.origin)<420&&g.world.lineClear(g.eye(e),g.eye(a)));
+      if(ally){
+        ally.health=Math.min(ally.maxHealth,ally.health+24);
+        g.emit('repair',{a:g.eye(e),b:g.eye(ally)});
+      }
+    }
     e.angles=vecToAngles(v3.sub(g.eye(p),g.eye(e)));
     if(e.windup) {
       e.state='attack'; e.velocity=[0,0,0];

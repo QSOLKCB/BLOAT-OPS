@@ -1,4 +1,15 @@
-# Roadmap after the v0.1.0 vertical slice
+# Hostile Takeover candidate
+
+Four operations are available for playtesting. The new sites add offset routes, Compliance Auditors, audit drives, two-phase bosses and a mission-specific objective. The pause menu now offers one verified local suspend slot. The original mission fixture remains unchanged. See [the campaign checks](docs/HOSTILE-TAKEOVER.md).
+
+## Follow-up playtests
+
+- Check objective readability, first-run duration and supply placement with human players, especially the boardroom backtrack.
+- Compare render scales on native GPUs. Test the tactical map on physical controllers and local-file save behaviour across browsers.
+- Assess new character silhouettes and further variation in encounter layouts after playtesting.
+
+## Earlier vertical slice roadmap
+
 
 1. Human playtesting: movement feel, enemy accuracy, ammunition economy, accessibility and actual mission duration. The initial target is 5–10 minutes for a first run; that duration has not been established by human testing. The perfect-aim regression controller completes much faster.
 2. Character presentation: skeletal hand attachments, correct gun placement through attack/stun poses, stronger enemy silhouettes, and geometry/animation reduction with visual comparisons.
