@@ -14,29 +14,42 @@ const root=path.resolve(__dirname,'..'),fixture=JSON.parse(fs.readFileSync(path.
    assert.equal(await page.evaluate(()=>bloat.assets.models.size),4);
    if(name==='offline'){assert(page.url().endsWith('/dist/BLOAT-OPS-standalone.html'));assert(!requests.some(u=>/^https?:/.test(u)));}
    await page.screenshot({path:path.join(root,'test-results',`${name}-menu.png`)});
+   // Exercise the default postprocess and target reallocation before switching to reduced effects.
+   assert.equal(await page.evaluate(()=>{
+     const a=bloat,gl=a.renderer.gl;
+     for(const resolution of [65,100]){
+       a.settings.resolution=resolution;a.render(1);
+       const pixel=new Uint8Array(4);
+       gl.readPixels(gl.drawingBufferWidth>>1,gl.drawingBufferHeight>>1,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+       if(!pixel.slice(0,3).some(v=>v>5))throw Error('Black frame at '+resolution);
+     }
+     return gl.getError();
+   }),0);
    // Every distribution exposes the complete adaptation NOTICE, including offline.
    await page.getByRole('button',{name:'CREDITS +',exact:true}).click();
    const notice=page.locator('#license-text details').filter({has:page.getByText('BLOAT-OPS — full attribution notice',{exact:true})});
    await notice.waitFor();await notice.locator('summary').click();assert.equal(await notice.locator('pre').textContent(),fs.readFileSync(path.join(root,'NOTICE'),'utf8'));
    await page.getByRole('button',{name:'RETURN ↗',exact:true}).click();
    // Settings persist and can reduce effects / rebind the defining ability.
-   await page.getByRole('button',{name:'CONTROLS & SETTINGS'}).first().click();await page.locator('#ability-key').selectOption('KeyG');await page.locator('#reduced').check();await page.locator('#shake').uncheck();await page.locator('#volume').fill('0');await page.getByRole('button',{name:'SAVE & RETURN'}).click();
+   await page.getByRole('button',{name:'CONTROLS & SETTINGS'}).first().click();await page.locator('#ability-key').selectOption('KeyG');await page.locator('#reduced').check();await page.locator('#tap').check();await page.locator('#run').check();await page.locator('#shake').uncheck();await page.locator('#volume').fill('0');await page.getByRole('button',{name:'SAVE & RETURN'}).click();
    await page.getByRole('button',{name:'BEGIN OPERATION'}).click();await page.waitForFunction(()=>bloat.screen==='playing');
    const startX=await page.evaluate(()=>bloat.sim.player.origin[0]);await page.waitForFunction(()=>document.pointerLockElement===document.getElementById('game'));
    assert.equal(await page.evaluate(()=>bloat.sim.stats.shots),0,'capture click must not fire');
    await page.keyboard.down('w');await page.waitForFunction(x=>bloat.sim.player.origin[0]>x+10,startX);await page.keyboard.up('w');assert(await page.evaluate(()=>bloat.sim.player.origin[0])>startX+10);
+   assert(await page.evaluate(()=>bloat.sim.player.speed===310&&bloat.settings.tap&&bloat.score.voices?.length===2));
    // Pistol ownership and edge capture: hold fires once; quick clicks are retained.
    await page.keyboard.press('2');assert.equal(await page.evaluate(()=>bloat.sim.player.weapon),0);
-   let shots=await page.evaluate(()=>bloat.sim.stats.shots);await page.mouse.down();await page.waitForTimeout(250);await page.mouse.up();assert.equal(await page.evaluate(()=>bloat.sim.stats.shots),shots+1);
+   let shots=await page.evaluate(()=>bloat.sim.stats.shots);await page.mouse.down();await page.waitForFunction(n=>bloat.sim.stats.shots>n,shots);await page.waitForTimeout(250);await page.mouse.up();assert.equal(await page.evaluate(()=>bloat.sim.stats.shots),shots+1);
    shots=await page.evaluate(()=>bloat.sim.stats.shots);for(let i=0;i<4;i++)await page.mouse.click(720,450);await page.waitForFunction(n=>bloat.sim.stats.shots===n,shots+4);
    await page.evaluate(()=>{bloat.angles=[0,0,0];});await page.waitForTimeout(50);
    await page.screenshot({path:path.join(root,'test-results',`${name}-pistol.png`),timeout:60000});
    // Arrange only the pickup boundary; the simulation grants ownership itself.
    await page.evaluate(()=>{const g=bloat.sim;g.enemies=[];g.stage=1;g.player.origin=[1180,0,25];g.player.velocity=[0,0,0];});await page.waitForFunction(()=>bloat.sim.player.hasRifle);assert.equal(await page.evaluate(()=>bloat.sim.player.weapon),1);
    shots=await page.evaluate(()=>bloat.sim.stats.shots);await page.mouse.down();await page.waitForFunction(n=>bloat.sim.stats.shots>=n+2,shots);await page.mouse.up();assert(await page.evaluate(()=>bloat.sim.stats.shots)>=shots+2);
-   await page.keyboard.press('b');await page.waitForFunction(()=>!bloat.sim.player.rifleAuto);shots=await page.evaluate(()=>bloat.sim.stats.shots);await page.mouse.down();await page.waitForTimeout(250);await page.mouse.up();assert.equal(await page.evaluate(()=>bloat.sim.stats.shots),shots+1);
-   const grenades=await page.evaluate(()=>bloat.sim.player.ammo[2]);await page.mouse.down({button:'right'});await page.waitForTimeout(250);await page.mouse.up({button:'right'});assert.equal(await page.evaluate(()=>bloat.sim.player.ammo[2]),grenades-1);
+   await page.keyboard.press('b');await page.waitForFunction(()=>!bloat.sim.player.rifleAuto);shots=await page.evaluate(()=>bloat.sim.stats.shots);await page.mouse.down();await page.waitForFunction(n=>bloat.sim.stats.shots>n,shots);await page.waitForTimeout(250);await page.mouse.up();assert.equal(await page.evaluate(()=>bloat.sim.stats.shots),shots+1);
+   const grenades=await page.evaluate(()=>bloat.sim.player.ammo[2]);await page.mouse.down({button:'right'});await page.waitForFunction(n=>bloat.sim.player.ammo[2]<n,grenades);await page.waitForTimeout(250);await page.mouse.up({button:'right'});assert.equal(await page.evaluate(()=>bloat.sim.player.ammo[2]),grenades-1);
    await page.keyboard.press('Escape');await page.waitForFunction(()=>bloat.screen==='pause');const paused=await page.evaluate(()=>bloat.sim.tick);await page.waitForTimeout(150);assert.equal(await page.evaluate(()=>bloat.sim.tick),paused);
+   assert.equal(await page.evaluate(()=>bloat.score.voices),null,'pause stops both music layers');
    // Normal keyboard binding drives a real stunned state in a controlled browser fixture.
    await page.getByRole('button',{name:'RESUME OPERATION'}).click();await page.evaluate(()=>{const g=bloat.sim;g.player.origin=[820,0,25];g.player.prevOrigin=[820,0,25];g.player.velocity=[0,0,0];g.player.unlocked=true;g.player.charge=100;g.player.abilityReady=0;g.spawnEncounter(0);g.enemies[0].origin=[1000,0,25];g.enemies[0].windup=g.tick+100;bloat.angles=[0,0,0];});await page.keyboard.press('g');await page.waitForFunction(()=>bloat.sim.stats.stuns>0);assert(await page.evaluate(()=>bloat.sim.enemies.some(e=>e.state==='stunned'&&e.windup===0)));
    await page.screenshot({path:path.join(root,'test-results',`${name}-stun.png`)});
@@ -84,6 +97,7 @@ const root=path.resolve(__dirname,'..'),fixture=JSON.parse(fs.readFileSync(path.
        await page.click('#suspend');
        await page.reload();
        await page.waitForFunction(()=>window.bloat?.ready,null,{timeout:90000});
+       assert(await page.evaluate(()=>bloat.settings.tap&&bloat.settings.run),'persist input assists');
        assert.equal(await page.evaluate(()=>bloat.map.index),1,'open the suspended operation on reload');
        await page.click('#continue');
        await page.waitForFunction(()=>bloat.screen==='playing');

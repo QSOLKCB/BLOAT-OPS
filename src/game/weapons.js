@@ -65,7 +65,7 @@ export function updateProjectiles(g) {
     p.origin=tr.endpos;
     if(tr.fraction<1 || g.tick>=p.until) {
       if(p.radius) explode(g,p,p.origin);
-      else { if(tr.entity) g.damage(tr.entity,p.damage,p.owner); g.emit('impact',{origin:p.origin.slice()}); }
+      else { if(tr.entity) g.damage(tr.entity,p.damage,p.owner,Math.atan2(-p.velocity[1],-p.velocity[0])); g.emit('impact',{origin:p.origin.slice()}); }
     } else alive.push(p);
   }
   g.projectiles=alive;

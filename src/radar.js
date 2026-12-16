@@ -35,6 +35,11 @@ export function radar(c,g,target,w,h,margin,expanded,pad){
   c.beginPath();c.arc(tx,ty,expanded?10:5,0,Math.PI*2);c.stroke();
   c.fillStyle='#eff7ff';c.fillText(expanded?'▲ YOU    ○ GOAL    RED / HOSTILES & LOCKS    CYAN / DRIVES    GREEN / SUPPLIES':
     (drives.length?'DRIVES '+g.driveCount+'/3   ':'')+'○ OBJECTIVE',ox,oy+height/2+25,width);
+  if(expanded){
+    const special=g.map.index?g.driveCount+'/3 DRIVES':g.stats.stuns+'/5 STUNS';
+    c.fillStyle=op.accent;
+    c.fillText('MEDALS    '+special+'    /    '+g.stats.damageTaken+' DAMAGE  '+(g.stats.damageTaken<75?'(UNDER 75)':'(MISSED)'),ox,oy+height/2+43,width);
+  }
   c.translate(...pos(g.player.origin));c.rotate(-g.player.angles[1]*Math.PI/180);
   c.beginPath();c.moveTo(8,0);c.lineTo(-5,-5);c.lineTo(-3,0);c.lineTo(-5,5);c.closePath();c.fill();
   c.restore();

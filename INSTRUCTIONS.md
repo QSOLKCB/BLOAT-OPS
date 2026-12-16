@@ -55,7 +55,13 @@ Clear intake security and follow the amber objective marker to recover the firmw
 
 Survive the ambush, then clear the middleware hall and hold E at both relay consoles. Clear core security and hold E at the BLOAT Core console. Defeat three reinforcement waves, the Architect and its escort to open the extraction gate. Enter the amber extraction beacon to win. The HUD arrow and small floor plan track progress. Closed security gates block players, projectiles and disruption visibility.
 
-Health reaching zero ends the run. **Restart mission** starts again in the engineering bay with the same seed. Use the pause menu to restart a checkpoint or suspend the run. Settings persist locally where browser storage is available.
+Health reaching zero ends the run. **Restart mission** starts again in the current operation’s entry bay with the same seed. Use the pause menu to restart a checkpoint or suspend the run. Settings persist locally where browser storage is available.
+
+The compass points towards the next doorway between sectors. The map still marks your final target. Incoming attack bars fill before enemies act. Orange arcs point towards incoming hits as you turn. A red cross confirms a removal. Another removal within three seconds extends the chain. Low integrity highlights visible recovery supplies. Hold **Tab** or **View** for medal progress.
+
+In **Controls & Settings**, turn on **Always sprint** to move at sprint speed by default and hold the usual sprint control to walk. **Tap to interact** lets one press of **E** or **X** begin a two-second action. Press again to cancel. Leaving range, losing sight or pausing releases the input. Hold remains the default.
+
+Switch off bloom to skip the extra graphics passes. Reduced effects also skips bloom, freezes the briefing scene and stops the turbines. The music switch controls two layers of locally generated audio. The percussion rises in combat and falls back on quiet floors.
 
 Settings can lower audio volume to zero, reduce disruption/flashing effects, and turn off camera recoil and movement bob. Recoil animation remains visible on the weapon. Set the render scale between 60% and 100% independently of the HUD. High contrast mode brightens the reticle. Clicking to recapture the pointer consumes that click.
 
@@ -65,7 +71,7 @@ After the third restructuring wave, the **Enterprise Solutions Architect** joins
 
 ## Checkpoints and replays
 
-Each completed objective saves an exact checkpoint for this session. **Restart from checkpoint** on the pause or defeat screen returns you to that moment with the same health, ammunition and enemies; **Restart mission** starts over. Checkpoints are not kept after you close the page.
+The game replaces your session checkpoint at each objective change, isolated relay and wave start. **Restart from checkpoint** on the pause or defeat screen returns you to that moment with the same health, ammunition and enemies; **Restart mission** starts over. Checkpoints are not kept after you close the page.
 
 **Suspend & Return** saves one active run, replacing the previous slot. On reopening the same file or site in the same browser, select **Continue suspended run**. The game reconstructs the run from its inputs and checks the result before resuming. The resumed position becomes your new in-session checkpoint. Winning a resumed run removes that save. Clearing browser data also removes medals, times, settings and saved runs. Local-file storage behaviour depends on the browser.
 

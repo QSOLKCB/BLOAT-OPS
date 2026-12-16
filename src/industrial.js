@@ -1,6 +1,7 @@
 // Local canvas materials and retained, purely decorative architecture.
 // Art is attached to ceilings, solid surfaces and terminal footprints.
 import {boxBrush} from './engine/world.js';
+import {buildPlant} from './plant.js';
 import {Random} from './game/random.js';
 
 function canvas(w,h) {
@@ -88,6 +89,36 @@ export function industrial(r,map,assets){
   solid('trim',op.rgb);solid('whiteStrip',[.78,.91,1]);solid('black',[.065,.092,.12]);solid('alloy',[.28,.36,.44]);
   const tex=n=>textures.get(n)||assets.tex(n);
   const block=(x,y,z,w,d,h,t)=>boxes.push(boxBrush([x-w/2,y-d/2,z-h/2],[x+w/2,y+d/2,z+h/2],t));
+  const plant=buildPlant(r,map,tex,block);
+  textures.set('concrete',tex('wall'));
+  // Front and rear access panels are part of the moving gate.
+  const lock=canvas(512,448);
+  lock.fillStyle='#162331';lock.fillRect(0,0,512,448);
+  for(const x of [0,268]){
+    lock.fillStyle='#405266';lock.fillRect(x,0,244,448);
+    lock.fillStyle='#263545';lock.fillRect(x+11,12,222,424);
+    for(let k=0;k<9;k++){
+      lock.fillStyle='#101a29';lock.fillRect(x+16,26+48*k,212,23);
+      lock.fillStyle='#596c7b';lock.fillRect(x+16,26+48*k,212,3);
+    }
+  }
+  lock.fillStyle='#ff6535';
+  for(let i=0;i<13;i++)for(const y of [47,365]){
+    lock.beginPath();lock.moveTo(i*40,y);lock.lineTo(i*40+20,y);
+    lock.lineTo(i*40+38,y+33);lock.lineTo(i*40+18,y+33);lock.fill();
+  }
+  lock.fillRect(77,159,358,130);lock.fillStyle='#0e141c';lock.fillRect(81,163,350,122);
+  lock.fillStyle='#ff794f';lock.font='bold 66px monospace';lock.fillText('LOCKED',136,236);
+  lock.font='bold 16px monospace';lock.fillText('COMPLETE CURRENT OBJECTIVE',130,268);
+  const gateTex=r.textureFromImage(lock.canvas);
+  const gates=map.gates.map(g=>{
+    const model=r.buildBrushModel(g.brushes,tex);
+    for(const s of [-1,1]){
+      const x=s*10.1,y=s*87;
+      model.groups.push(quad(r,gateTex,[[x,-y,2],[x,y,2],[x,y,158],[x,-y,158]]));
+    }
+    return model;
+  });
   const city=display(r,op);
   const tubes={verts:[],idx:[],tex:tex('alloy')};
   function tube(a,b,y,z,radius){
@@ -198,5 +229,17 @@ export function industrial(r,map,assets){
   fade.addColorStop(0,'#ffffffff');fade.addColorStop(.23,'#ffffff73');fade.addColorStop(1,'#ffffff00');
   c.fillStyle=fade;c.fillRect(0,0,96,96);
   const glow=r.textureFromImage(c.canvas);
-  return {tex,scenery,glows,glow};
+  const dial=canvas(512,512);
+  dial.translate(256,256);
+  for(let j=0;j<3;j++){
+    dial.strokeStyle=j===2?'#ffffff':op.accent;
+    dial.lineWidth=[6,2,4][j];dial.setLineDash([[40,12],[4,6],[85,340]][j]);
+    dial.beginPath();dial.arc(0,0,[218,242,193][j],0,Math.PI*2);dial.stroke();
+  }
+  dial.fillStyle=op.accent;
+  for(let j=0;j<4;j++){
+    dial.rotate(Math.PI/2);dial.fillRect(-4,-250,8,53);
+  }
+  const halo=r.textureFromImage(dial.canvas);
+  return {tex,plant,scenery,glows,glow,halo,gates};
 }

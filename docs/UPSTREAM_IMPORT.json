@@ -114,6 +114,19 @@
      "notes": "Original high precision deck highlights, distance haze and local brush face shading plus operator-selectable render scale. No new upstream import."
     }
    ]
+  },
+  {
+   "source": "BLOAT-OPS local rendering changes",
+   "base": "c377cf0e5a4346cf840d29f414e7be754654ebd5",
+   "files": [
+    {
+     "path": "src/engine/renderer.js",
+     "previous_sha256": "b5fb3c57372745d7a81254440cbec09f7ae604bdc134d03184292256665b30c9",
+     "result_sha256": "b2cb828e08b7ca6c059cb270ab9edbd183d22994511921bf9063693911128369",
+     "modified": true,
+     "notes": "Local view-dependent rim lighting for animated models and brighter deck highlights. No new upstream import."
+    }
+   ]
   }
  ]
 }

@@ -59,7 +59,7 @@ The player begins with PATCH-9; rifle ownership is granted by the intake pickup 
 
 `Simulation.fromSnapshot()` rebuilds a run from `snapshot()`. Every field gameplay reads is either serialized or a per-kind constant; the `pmove` fields not serialized are rewritten at the start of each move or are write-only. `encodeState`/`decodeState` preserve `-0` and non-finite numbers through JSON. `tests/checkpoint.test.mjs` restores at every 150th tick and every objective boundary of the retained mission. It requires the identical raw state on every later tick and the pinned final digest.
 
-The shell saves a session checkpoint (state, digest and the inputs that led there) whenever the objective stage changes, in memory only. A restore must reproduce the stored digest or the mission restarts from the beginning. Replay files (`format: "bloat-ops-replay"`, input version 2) carry a `level` identity hash of collision geometry, gates, mission points and encounters. `src/game/replay.js` rejects other builds, truncated recordings, tick-count mismatches and any input with unknown fields, wrong types or out-of-range values before anything is played.
+The shell saves a session checkpoint (state, digest and the inputs that led there) on objective stage changes, relay completions and wave starts. These checkpoints stay in memory. A restore must reproduce the stored digest or the mission restarts from the beginning. Replay files (`format: "bloat-ops-replay"`, input version 2) carry a `level` identity hash of collision geometry, gates, mission points and encounters. `src/game/replay.js` rejects other builds, truncated recordings, tick-count mismatches and any input with unknown fields, wrong types or out-of-range values before anything is played.
 
 ## The Enterprise Solutions Architect
 
@@ -71,3 +71,9 @@ The shell saves a session checkpoint (state, digest and the inputs that led ther
 Operation 001 retains its v3 snapshot shape and its existing replay level ID. Operations 002–004 include the operation index, audit-drive bit mask and upload tick counter in snapshots. Replay IDs incorporate the new layouts, rosters, mission locations, drive positions, wave counts and boss encounter index. Presentation data such as light colours stays outside gameplay identity. The optional replay operation field selects a candidate scene. The level digest and input validator still determine acceptance.
 
 Suspend stores a bounded replay in `bloat-ops.suspend.1`. Continue re-simulates valid commands, rejects terminal runs and requires a matching digest. Only the reconstructed simulation supplies the session checkpoint. FNV digests check reproducibility, without claiming tamper resistance. Best times and three-bit medal masks live separately in `bloat-ops.career.1`. Replay playback does not award medals.
+
+## After Hours presentation
+
+The shell converts tap interaction and inverted sprint controls to normal version 2 commands before recording. The interaction latch belongs to one visible target and clears on cancellation or input reset. Impact bearings are transient event data. Chains, damage cues and music intensity do not enter snapshots or change rewards.
+
+Each scene retains its fan meshes and textures. Full effects share a single RGB8 scene copy and two quarter-resolution RGBA8 filter targets across scenes. The copy format matches the opaque WebGL context. The postprocess runs before the independent 2D HUD. Reduced effects bypasses the pass. The audio system retains only the current operation’s two music buffers and stops and disconnects both sources on pause or exit.

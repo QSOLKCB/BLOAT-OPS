@@ -19,6 +19,14 @@ Choose any operation from the mission brief. Each spans five sectors and ends in
 | 003 · Release Train | Cross the freight yard, trip three switches in order and clear three waves | Release Conductor |
 | 004 · Golden Parachute | Find at least two audit drives to disable the boardroom core, then survive four waves | Chief Bloat Officer |
 
+### After Hours · RC2
+
+The briefing now previews each boss on the actual mission floor. Counter-rotating turbines flank the access doors. Contact shadows, rim lighting and luminous pickup markers help separate actors and supplies from the scenery. Bloom is optional.
+
+The compass leads through offset doorways in both directions. Watch for incoming attack bars, directional damage arcs and the active stun timer. Chain removals within three seconds for a streak indicator. Open the sector plan to check medal progress. Each operation has its own locally synthesised electronic loop that builds during encounters.
+
+Controls & Settings adds **Always sprint**, **Tap to interact** and independent music and bloom switches. Each relay and wave now gets a session checkpoint.
+
 **Chase twelve medals.** Each operation tracks a clear, a special objective and an extraction with less than 75 damage taken. The first special objective is five stuns. Each later one requires finding all three audit drives in a single run. Medals accumulate across victories. Best clear times stay in this browser.
 
 **Hold Tab or controller View** for the tactical map. Look for cyan audit drives, green supplies, red gate bars and the gold objective ring. A mint-coloured Compliance Auditor can repair a nearby ally. Watch for its green tether. SHITPOSTER MODE interrupts active enemies, including the auditors.
@@ -36,7 +44,7 @@ Desktop browser with WebGL2, with keyboard and mouse or a standard controller. *
 
 **Controller:** left stick move (click to sprint), right stick aim, **RT** fire, **LT** precision aim, **RB** 40mm, **LB** SHITPOSTER, **A** jump, hold **X** interact, **Y** weapon, **B** rifle mode, **Start** pause. The D-pad or stick also drives every menu (A select, B back). Unplugging a controller pauses.
 
-**Checkpoints and replays:** completing an objective saves an exact checkpoint for the session; restart from it on the pause or defeat screen. **Export replay** saves the run as a file, and **Verify or watch a replay** on the mission brief checks a file against this build (rejecting incomplete or foreign recordings) and plays it back.
+**Checkpoints and replays:** restart the latest objective, relay or wave checkpoint from the pause or defeat screen. **Export replay** saves the run as a file, and **Verify or watch a replay** on the mission brief checks a file against this build (rejecting incomplete or foreign recordings) and plays it back.
 
 For one-file offline play, run `node tools/build.mjs` and open `dist/BLOAT-OPS-standalone.html`. Source `index.html` redirects to that built file when opened from disk.
 

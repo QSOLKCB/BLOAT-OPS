@@ -42,10 +42,10 @@ export class Simulation {
       this.enemies.push(e);
     }
   }
-  damage(target,amount,owner) {
+  damage(target,amount,owner,bearing) {
     if(target.dead||this.status!=='playing'||amount<=0)return;
     target.health=Math.max(0,target.health-amount);target.lastDamage=this.tick;
-    if(target===this.player) {this.stats.damageTaken+=amount;this.emit('damage',{amount});}
+    if(target===this.player) {this.stats.damageTaken+=amount;this.emit('damage',{amount,bearing});}
     else {target.awake=true;if(owner==='player'){this.stats.hits++;this.player.charge=Math.min(100,this.player.charge+Math.min(8,amount/4));this.emit('hit',{origin:target.origin.slice(),amount});}}
     if(target.health===0){target.dead=true;target.state='dead';target.deathTick=this.tick;target.windup=0;
       if(target===this.player){this.status='defeat';this.emit('defeat');}

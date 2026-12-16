@@ -34,8 +34,10 @@ void main(){
       vec2 ceiling = vPos.xy + reflection.xy * (220.0 / max(.12,reflection.z));
       float band = abs(abs(ceiling.y)-82.0);
       float spec = exp(-band*.024)*(.45+.55*smoothstep(-.9,.6,cos(ceiling.x*.02417-3.14)));
-      color += light * (vec3(.19,.24,.29)*spec + .07*edge) * tex.r;
+      color += light * (vec3(.29,.38,.44)*spec + .11*edge) * tex.r;
     }
+    // Blue-white bounce below the service rails, warm spill on the deck.
+    color += uAccent*.17*exp(-abs(vPos.z-22.)*.046)*tex.r*(1.-abs(vNrm.z));
     color += edge*.055*vec3(.34,.65,1.0);
     color = mix(color,vec3(.08,.12,.18)+uAccent*.11,smoothstep(110.0,2100.0,distanceToEye)*.67);
   }else if (uMode==2 && dot(vNrm,vNrm)>.1){
@@ -57,15 +59,20 @@ const MODEL_VS = `#version 300 es
 layout(location=0) in vec3 aPosA; layout(location=1) in vec3 aPosB; layout(location=2) in vec3 aNrmA; layout(location=3) in vec3 aNrmB; layout(location=4) in vec2 aUV;
 uniform mat4 uVP; uniform mat4 uModel; uniform float uLerp; uniform vec3 uLightDir; uniform vec3 uLightCol; uniform vec3 uAmbient;
 uniform int uNumDL; uniform vec4 uDL[8]; uniform vec3 uDLC[8];
-out vec2 vUV; out vec3 vLight;
+uniform vec3 uEye; uniform vec3 uAccent;
+out vec2 vUV; out vec3 vLight; out vec3 vRim;
 void main(){ vec3 p = mix(aPosA, aPosB, uLerp); vec3 n = normalize(mix(aNrmA, aNrmB, uLerp));
   vec4 wp = uModel*vec4(p,1.0); vec3 wn = normalize(mat3(uModel)*n);
   float nd = dot(wn, uLightDir); vec3 light = uAmbient + uLightCol*(max(nd,0.0)*0.7 + 0.3);
   for(int i=0;i<8;i++){ if(i>=uNumDL) break; vec3 d = uDL[i].xyz - wp.xyz; float a = max(0.0, 1.0-length(d)/uDL[i].w); light += uDLC[i]*a*a*2.0*(max(0.0,dot(normalize(d),wn))*0.6+0.4); }
+  vec3 view=normalize(uEye-wp.xyz);
+  float edge=pow(1.-clamp(abs(dot(view,wn)),0.,1.),3.);
+  vec3 rim=mix(vec3(.34,.67,1.),uAccent,.5+.5*dot(wn,vec3(view.y,-view.x,0.)));
+  vRim=rim*edge*.53;
   vLight = light; vUV = aUV; gl_Position = uVP*wp; }`;
 const MODEL_FS = `#version 300 es
-precision mediump float; in vec2 vUV; in vec3 vLight; uniform sampler2D uTex; uniform vec4 uTint; out vec4 fragColor;
-void main(){ vec4 t = texture(uTex, vUV); if(t.a<0.5) discard; fragColor = vec4(mix(t.rgb*vLight, uTint.rgb, uTint.a), 1.0); }`;
+precision mediump float; in vec2 vUV; in vec3 vLight; in vec3 vRim; uniform sampler2D uTex; uniform vec4 uTint; out vec4 fragColor;
+void main(){ vec4 t = texture(uTex, vUV); if(t.a<0.5) discard; fragColor = vec4(mix(t.rgb*vLight, uTint.rgb, uTint.a)+vRim, 1.0); }`;
 const SPRITE_VS = `#version 300 es
 layout(location=0) in vec3 aPos; layout(location=1) in vec2 aUV; layout(location=2) in vec4 aCol; uniform mat4 uVP; out vec2 vUV; out vec4 vCol;
 void main(){ vUV=aUV; vCol=aCol; gl_Position=uVP*vec4(aPos,1.0); }`;
@@ -176,6 +183,8 @@ export class Renderer {
     // OPT-INV-001: uniforms are per-program state, so the frame's view-projection is uploaded once.
     if (p.lastVP !== this.vp) { gl.uniformMatrix4fv(p.u.uVP, false, this.vp); p.lastVP = this.vp; }
     gl.uniformMatrix4fv(p.u.uModel, false, modelMat);
+    gl.uniform3fv(p.u.uEye,this.eye);
+    gl.uniform3fv(p.u.uAccent,this.accent||[1,.5,.1]);
     gl.uniform1f(p.u.uLerp, lerpT);
     const L = light || [1, 1, 1];
     gl.uniform3f(p.u.uLightCol, L[0], L[1], L[2]);
