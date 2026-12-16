@@ -1,5 +1,5 @@
 import {v3} from './engine/math.js';
-import {WEAPONS} from './game/weapons.js';
+import {WEAPONS,ARC,arcCharge} from './game/weapons.js';
 import {ENEMIES} from './game/enemies.js';
 import {goal,OBJECTIVES,objectiveTarget,interactTarget} from './game/objectives.js';
 import {activePad,PAD_TICKS,carrying} from './game/shift.js';
@@ -62,6 +62,14 @@ export class HUD {
     c.save();c.strokeStyle='#101820';c.lineWidth=3;c.strokeRect(cx-1.5,cy-1.5,3,3);
     c.fillStyle=a.settings.contrast?'#79ff35':PAPER;c.fillRect(cx-1.5,cy-1.5,3,3);
     c.shadowColor='#030608';c.shadowBlur=4;c.strokeStyle=c.fillStyle;c.lineWidth=a.settings.contrast?3:1.5;
+    const arc=p.weapon===ARC,charge=arcCharge(p,g.tick),energy=a.settings.contrast?'#79ff35':'#d8adff';
+    if(arc){
+      c.strokeStyle=energy;
+      if(charge<1){
+        c.beginPath();c.arc(cx,cy,18,-Math.PI/2,Math.PI*(2*charge-.5));c.stroke();
+      }
+      c.translate(cx,cy);c.rotate(Math.PI/4);c.translate(-cx,-cy);
+    }
     const spread=a.settings.reduced?1:p.aiming?.76:1+Math.max(0,1-(g.tick-p.lastFire)/10)*.48;
     c.translate(cx,cy);c.scale(spread,spread);c.beginPath();for(const [x,y,dx,dy]of [[-10,0,-4,0],[4,0,10,0],[0,-10,0,-4],[0,4,0,10]]){c.moveTo(x,y);c.lineTo(dx,dy);}c.stroke();c.restore();
     const kill=a.fx.killUntil>t;
@@ -71,17 +79,29 @@ export class HUD {
       c.fillStyle=AMBER;c.fillRect(cx-50,cy+56,100*(a.fx.chainUntil-t)/3,2);
     }
     const bottom=h-100;panel(margin,bottom,165,66);text('OPERATOR INTEGRITY',margin+15,bottom+17,9,'#aaa99e');text(String(Math.ceil(p.health)).padStart(3,'0'),margin+14,bottom+50,32,p.health<35?'#ef705b':PAPER);text('/ 125',margin+94,bottom+47,11,'#aaa99e');
-    panel(w-margin-220,bottom,220,66);text(p.weapon?WEAPONS[1].short+' / '+(p.rifleAuto?'AUTO':'SEMI'):WEAPONS[0].short,w-margin-203,bottom+18,10,AMBER);text(String(p.ammo[p.weapon]).padStart(3,'0'),w-margin-203,bottom+50,30);text(p.weapon?'40mm: '+p.ammo[2]:'ROUNDS / 01',w-margin-127,bottom+47,10,'#aaa99e');
+    panel(w-margin-220,bottom,220,66);
+    const wx=w-margin-203;
+    const label=WEAPONS[p.weapon].short+(p.weapon===1?(p.rifleAuto?' / AUTO':' / SEMI'):'');
+    text(label,wx,bottom+18,10,arc?energy:AMBER);
+    const rounds=arc?0:p.ammo[p.weapon];
+    const meter=arc?charge:rounds/(p.weapon?180:120);
+    if(arc){
+      text(charge===1?'READY':Math.floor(charge*100)+'%',wx,bottom+49,25,energy);
+      text(charge===1?'ARC LINK':'CHARGING',wx+105,bottom+46,11,PAPER);
+    }else{
+      text(String(rounds).padStart(3,'0'),wx,bottom+50,30);
+      text(p.weapon?'40mm: '+p.ammo[2]:'ROUNDS / 01',wx+76,bottom+47,10,'#aaa99e');
+      if(!rounds)text(a.padUsed?'EMPTY / Y TO SWITCH':'EMPTY / 3 CROSSBOW',wx+92,bottom-8,11,'#ff7856','center');
+    }
     for(let j=0;j<20;j++){
       c.fillStyle=j<Math.ceil(p.health*20/p.maxHealth)?p.health<35?'#ff6845':AMBER:'#34414c';
       c.fillRect(margin+15+j*6.8,bottom+56,5.8,4);
-      c.fillStyle=j<Math.ceil(p.ammo[p.weapon]/(p.weapon?9:6))?AMBER:'#34414c';
-      c.fillRect(w-margin-203+j*9.5,bottom+56,8,4);
+      c.fillStyle=j<Math.ceil(meter*20)?arc?energy:AMBER:'#34414c';
+      c.fillRect(wx+j*9.5,bottom+56,8,4);
     }
-    if(!p.ammo[p.weapon])text(p.hasRifle&&p.ammo[1-p.weapon]?'EMPTY / SWITCH':'EMPTY / FIND SUPPLIES',w-margin-102,bottom-8,11,'#ff7856','center');
     const bw=Math.min(310,w-465),bx=w/2-bw/2,by=h-83;
     if(bw>100){panel(bx-8,by-35,bw+16,76);const cooldown=Math.max(0,(p.abilityReady-g.tick)/60);text(p.unlocked?'SHITPOSTER MODE':'SHITPOSTER / FIRMWARE REQUIRED',w/2,by-10,10,AMBER,'center');c.fillStyle='#222726';c.fillRect(bx,by,bw,7);c.fillStyle=AMBER;c.fillRect(bx,by,bw*p.charge/100,7);text(!p.unlocked?'RECOVER THE FIRMWARE':cooldown>0?'COOLDOWN '+cooldown.toFixed(1)+'s':p.charge>=100?'['+(a.padUsed?'LB':a.settings.abilityKey.slice(3))+'] READY TO DISRUPT':Math.floor(p.charge)+' / 100 CHARGE',w/2,by+27,10,PAPER,'center');}
-    text(a.padUsed?'STICKS MOVE / AIM  /  RT FIRE  /  RB 40mm  /  B MODE  /  X INTERACT  /  LB SHITPOSTER':'WASD MOVE  /  LMB FIRE  /  RMB 40mm / B MODE  /  E INTERACT',margin,h-15,w<800?8:9,'#c3bfb1');text(Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')+'  |  '+g.stats.kills+' REMOVED',w-margin,h-15,10,AMBER,'right');
+    text(a.padUsed?'STICKS MOVE / AIM  /  RT FIRE  /  RB 40mm  /  Y WEAPON  /  X INTERACT  /  LB SHITPOSTER':'WASD MOVE  /  LMB FIRE  /  RMB 40mm / 3 CROSSBOW  /  E INTERACT',margin,h-15,w<800?8:9,'#c3bfb1');text(Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')+'  |  '+g.stats.kills+' REMOVED',w-margin,h-15,10,AMBER,'right');
     const interact=interactTarget(g);
     if(interact&&g.world.lineClear(g.eye(p),interact.origin)){const key='['+(a.padUsed?'X':'E')+']';
       const action=interact.kind==='core'?'SHUT DOWN BLOAT CORE':g.map.cargo?'DELIVER PARCEL':'ISOLATE RELAY';
@@ -109,6 +129,7 @@ export class HUD {
       text(hint+'  /  '+((360-g.upload)/60).toFixed(1)+'s',cx,cy+80,12,AMBER,'center');
       c.fillStyle='#111e25';c.fillRect(cx-90,cy+87,180,5);c.fillStyle=AMBER;c.fillRect(cx-90,cy+87,g.upload/2,5);
     }
+    else if(arc&&g.tick<360&&!(a.toast?.until>t))text('ARC LINKS TWO TARGETS  /  AUTO-RECHARGE',cx,h-145,12,energy,'center');
     else if(g.tick<360&&!p.hasRifle&&!(a.toast?.until>t))text(g.map.index?'COLLECT THE REMOVER IN THE ENTRY BAY':'MOVE THROUGH THE BAY. ONE PRESS PER SHOT.',cx,h-145,12,PAPER,'center');
     if(a.toast&&a.toast.until>t){const str=a.toast.text;c.fillStyle='rgba(10,13,14,.85)';const tw=Math.min(w-40,str.length*7+38);c.fillRect(cx-tw/2,h-190,tw,35);text(str,cx,h-168,w<900?9:11,AMBER,'center');}
     if(!p.hasRifle&&(g.map.index||g.stage>=1)&&g.world.lineClear(a.eye,RIFLE_PICKUP)){

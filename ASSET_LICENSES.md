@@ -8,7 +8,7 @@ Verified against each official pack page and its actual downloadable `License.tx
 
 | Pack / author | Selected original | Runtime asset | Usage |
 |---|---|---|---|
-| [Ultimate Guns / Quaternius](https://quaternius.com/packs/ultimategun.html) | `AssaultRifle_1.obj` + `.mtl` | `rifle.mdl`, `.pal`, `.json` | Dependency Remover, first-person and world pickup |
+| [Ultimate Guns / Quaternius](https://quaternius.com/packs/ultimategun.html) | `AssaultRifle_1.obj` + `.mtl` | `rifle.mdl`, `.pal`, `.json` | Retained legacy model |
 | Same gun pack | `Shotgun_4.obj` + `.mtl` | `cannon.mdl`, `.pal`, `.json` | Retained legacy asset; not drawn in gameplay |
 | [Ultimate Modular Men / Quaternius](https://quaternius.com/packs/ultimatemodularcharacters.html) | `Swat.gltf` | `harvester.mdl`, `.pal`, `.json` | Telemetry Harvester, including animated hand-held gun |
 | [Ultimate Modular Women / Quaternius](https://quaternius.com/packs/ultimatemodularwomen.html) | `Suit.gltf` (local `SuitWoman.gltf`) + pistol from `Swat.gltf` | `manager.mdl`, `.pal`, `.json` | Middleware Manager, including animated hand-held gun |
@@ -41,4 +41,4 @@ Factory brush geometry, signage, interface, effect textures, pickup geometry and
 
 ## Original weapon geometry
 
-The PATCH-9 pistol, under-barrel launcher attachment and 40mm projectile are original lightweight brush meshes built in `src/main.js`, licensed with the game under Apache-2.0. No new third-party assets are required. The existing Quaternius assault rifle remains the fictional Dependency Remover. The Harvester keeps its source pistol. The Manager uses the same CC0 pistol mesh, transferred during offline conversion by matching skeleton joint names and preserving the pistol’s inverse bind matrices. Both weapons are baked into all 35 sampled character poses; no separate weapon is overlaid on their torsos. The converted shotgun remains a retained legacy asset, not a selectable player weapon.
+The PATCH-9, Dependency Remover and FORK-3 are original procedural meshes in `src/arsenal.js`. The Remover pickup and Armoury use the same meshes. The 40mm projectile uses brush geometry in `src/main.js`. All are licensed with the game under Apache-2.0. The original Quaternius rifle is retained for provenance. The Harvester keeps its source pistol. The Manager uses the same CC0 pistol mesh, transferred during offline conversion by matching skeleton joint names and preserving the pistol’s inverse bind matrices. Both weapons are baked into all 35 sampled character poses; no separate weapon is overlaid on their torsos. The converted shotgun remains a retained legacy asset, not a selectable player weapon.

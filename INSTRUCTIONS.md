@@ -9,7 +9,7 @@ BLOAT is the fictional Bureau of Legacy Architecture and Operational Transformat
 | Left mouse button | Click once per semi-auto shot; hold for rifle AUTO fire |
 | Right mouse button | Rifle equipped: launch one arcing 40mm grenade per press |
 | B | Toggle the rifle between AUTO and SEMI |
-| 1 / 2 / wheel | Select pistol / acquired rifle, or cycle |
+| 1 / 2 / 3 / wheel | Select PATCH-9 / acquired Remover / FORK-3 crossbow, or cycle |
 | Q, held | Precision aim: narrower field of view, lower movement speed, tighter rifle spread |
 | F | SHITPOSTER MODE; rebind to G, V or T in settings |
 | E, held | Operate a nearby relay or the core for two continuous seconds |
@@ -51,7 +51,11 @@ Hold **Tab** or **View** to inspect the layout while the simulation continues. T
 
 You start with the **PATCH-9**, a semi-auto pistol (30 damage). Each left-button press fires once, with no artificial semi-auto cooldown. Holding the button does not repeat. Quick down/up clicks between frames are retained and consumed by the 60 Hz simulation, with a safety bound of eight presses per tick.
 
-Clear intake security, then walk over the **Dependency Remover** rifle in the intake room before collecting the firmware. It arrives with 180 rifle rounds and eight grenades and is automatically equipped. Its fictional select-fire mechanism defaults to **AUTO**: hold LMB for one 24-damage round every seven ticks. Press **B** for **SEMI**, where each click fires one round. The HUD shows the selected mode. The rifle cannot be selected or fired before pickup.
+**FORK-3 crossbow** is available from the start of every operation. Select **3** or cycle with **Y** or the wheel. Each press sends a violet bolt for 96 damage. A direct hit can arc once to a nearby visible enemy for another 38 damage. Closed gates and walls block both. The crossbow recharges in 54 ticks (0.9 seconds), even while another slot is selected. The ring around the reticle and the violet HUD meter show progress. Wait for **READY** before pressing again.
+
+Inspect all three models from **3D Armoury** on the mission brief. Drag the background or choose **Rotate**. Use **Esc**, the **Back** button or controller **B** to return.
+
+Clear intake security, then walk over the **Dependency Remover** rifle in the intake room before collecting the firmware. It arrives with 180 rifle rounds and eight grenades and is automatically equipped unless you have the crossbow selected. Its fictional select-fire mechanism defaults to **AUTO**: hold LMB for one 24-damage round every seven ticks. Press **B** for **SEMI**, where each click fires one round. The HUD shows the selected mode. The rifle cannot be selected or fired before pickup.
 
 With the rifle equipped, **RMB** launches its integral **40mm grenade** along a gravity-curved arc. Aim higher for distant targets. It detonates on impact or after a three-second fuse, with up to 115 splash damage. Each press requests one launch; holding RMB does not repeat. The launcher has a 52-tick cooldown and a separate grenade reserve, displayed on the HUD. It is unavailable while holding the pistol. Grenade speed/gravity are tuned in game units, not a real-world ballistics simulation.
 

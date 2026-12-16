@@ -6,14 +6,14 @@ import { Random } from './random.js';
 
 import { ENEMIES, updateEnemies } from './enemies.js';
 import { activateAbility } from './ability.js';
-import { updateWeapons, updateProjectiles } from './weapons.js';
+import { ARC, updateWeapons, updateProjectiles } from './weapons.js';
 import { updateObjectives } from './objectives.js';
 export const TICK=1/60, MAX_ENEMIES=32, SNAPSHOT_VERSION=3;
 // A gate opens when the mission reaches this stage (intake, hall, chamber exit after the Architect).
 export const GATE_STAGES=[3,4,7];
 export function normalizeInput(input={}) {
   const finite=(v,f=0)=>Number.isFinite(v)?v:f;
-  return {forward:clamp(finite(input.forward),-1,1),side:clamp(finite(input.side),-1,1),jump:!!input.jump,sprint:!!input.sprint,fire:!!input.fire,secondary:!!input.secondary,firePresses:Number.isInteger(input.firePresses)?clamp(input.firePresses,0,8):null,altPresses:Number.isInteger(input.altPresses)?clamp(input.altPresses,0,8):null,toggleMode:!!input.toggleMode,aim:!!input.aim,ability:!!input.ability,interact:!!input.interact,weapon:input.weapon===1?1:input.weapon===0?0:-1,angles:[clamp(finite(input.angles?.[0]),-85,85),((finite(input.angles?.[1])%360)+360)%360,0]};
+  return {forward:clamp(finite(input.forward),-1,1),side:clamp(finite(input.side),-1,1),jump:!!input.jump,sprint:!!input.sprint,fire:!!input.fire,secondary:!!input.secondary,firePresses:Number.isInteger(input.firePresses)?clamp(input.firePresses,0,8):null,altPresses:Number.isInteger(input.altPresses)?clamp(input.altPresses,0,8):null,toggleMode:!!input.toggleMode,aim:!!input.aim,ability:!!input.ability,interact:!!input.interact,weapon:input.weapon===ARC?ARC:input.weapon===1?1:input.weapon===0?0:-1,angles:[clamp(finite(input.angles?.[0]),-85,85),((finite(input.angles?.[1])%360)+360)%360,0]};
 }
 export class Simulation {
   constructor(map,nav,seed=0xB10A7001) {
@@ -57,7 +57,7 @@ export class Simulation {
     if(this.status!=='playing')return;
     this.events.length=0;const input=normalizeInput(raw);this.tick++;
     const p=this.player;p.prevOrigin=p.origin.slice();p.angles=input.angles;p.aiming=input.aim;
-    if(input.weapon===0||(input.weapon===1&&p.hasRifle))p.weapon=input.weapon;
+    if(input.weapon===0||input.weapon===ARC||(input.weapon===1&&p.hasRifle))p.weapon=input.weapon;
     p.speed=input.aim?145:input.sprint?310:240;
     playerMove(p,{forward:input.forward*p.speed,side:input.side*p.speed,up:0,jump:input.jump,angles:p.angles},TICK);
     if(input.ability&&!this.lastAbility)activateAbility(this);this.lastAbility=input.ability;
@@ -65,7 +65,7 @@ export class Simulation {
     updateEnemies(this);
     updateProjectiles(this);
     if(this.status!=='playing')return;
-    if(!p.hasRifle&&(this.map.index||this.stage>=1)&&v3.dist(p.origin,this.map.rifle)<55){p.hasRifle=true;p.weapon=1;p.ammo[1]=180;p.ammo[2]=8;this.emit('weaponPickup',{text:'DEPENDENCY REMOVER ACQUIRED / B: SEMI-AUTO / RMB: 40mm'});}
+    if(!p.hasRifle&&(this.map.index||this.stage>=1)&&v3.dist(p.origin,this.map.rifle)<55){p.hasRifle=true;if(p.weapon!==ARC)p.weapon=1;p.ammo[1]=180;p.ammo[2]=8;this.emit('weaponPickup',{text:p.weapon===ARC?'DEPENDENCY REMOVER ACQUIRED / SELECT SLOT 2':'DEPENDENCY REMOVER ACQUIRED / B: SEMI-AUTO / RMB: 40mm'});}
     for(const s of this.supplies)if(!s.used&&v3.dist(s.origin,p.origin)<46&&(p.health<p.maxHealth||p.ammo[0]<120||(p.hasRifle&&(p.ammo[1]<180||p.ammo[2]<8)))) {
       s.used=true;p.health=Math.min(p.maxHealth,p.health+55);p.ammo[0]=Math.min(300,p.ammo[0]+90);if(p.hasRifle){p.ammo[1]=Math.min(300,p.ammo[1]+90);p.ammo[2]=Math.min(20,p.ammo[2]+4);}this.emit('supply');
     }
@@ -82,7 +82,7 @@ export class Simulation {
   snapshot() {
     const actor=a=>({id:a.id,origin:a.origin,velocity:a.velocity,angles:a.angles,health:a.health,dead:a.dead,onGround:a.onGround,jumpHeld:a.jumpHeld,waterLevel:a.waterLevel,waterType:a.waterType});
     return {...(this.shift?{shift:{...this.shift}}:{}),...(this.map.index?{operation:this.map.index,drives:this.drives,upload:this.upload}:{}),version:SNAPSHOT_VERSION,seed:this.seed,rng:this.rng.state,tick:this.tick,nextId:this.nextId,status:this.status,stage:this.stage,relays:this.relays,wave:this.wave,waveAt:this.waveAt,interactTicks:this.interactTicks,interactId:this.interactId,lastAbility:this.lastAbility,lastFireHeld:this.lastFireHeld,lastAltHeld:this.lastAltHeld,lastMode:this.lastMode,
-      player:{...actor(this.player),ammo:this.player.ammo,hasRifle:this.player.hasRifle,rifleAuto:this.player.rifleAuto,nextGrenade:this.player.nextGrenade,lastAlt:this.player.lastAlt,weapon:this.player.weapon,nextFire:this.player.nextFire,lastFire:this.player.lastFire,lastWeapon:this.player.lastWeapon,unlocked:this.player.unlocked,charge:this.player.charge,abilityUntil:this.player.abilityUntil,abilityReady:this.player.abilityReady,aiming:this.player.aiming},
+      player:{...actor(this.player),...(this.player.arcReady===undefined?{}:{arcReady:this.player.arcReady}),ammo:this.player.ammo,hasRifle:this.player.hasRifle,rifleAuto:this.player.rifleAuto,nextGrenade:this.player.nextGrenade,lastAlt:this.player.lastAlt,weapon:this.player.weapon,nextFire:this.player.nextFire,lastFire:this.player.lastFire,lastWeapon:this.player.lastWeapon,unlocked:this.player.unlocked,charge:this.player.charge,abilityUntil:this.player.abilityUntil,abilityReady:this.player.abilityReady,aiming:this.player.aiming},
       enemies:this.enemies.map(e=>({...actor(e),kind:e.kind,phase2:e.phase2,state:e.state,awake:e.awake,windup:e.windup,nextAttack:e.nextAttack,stunUntil:e.stunUntil,immuneUntil:e.immuneUntil,nextPath:e.nextPath,path:e.path,pathIndex:e.pathIndex,heardShot:e.heardShot,deathTick:e.deathTick,lastDamage:e.lastDamage})),
       projectiles:this.projectiles.map(p=>({...p,prevOrigin:undefined})),supplies:this.supplies.map(s=>s.used),stats:this.stats};
   }

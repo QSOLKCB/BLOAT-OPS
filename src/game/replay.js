@@ -25,7 +25,7 @@ function inputProblem(input) {
   for (const k of ['forward', 'side']) if (k in input && !(Number.isFinite(input[k]) && Math.abs(input[k]) <= 1)) return k + ' must be a number from -1 to 1';
   for (const k of BOOLEAN) if (k in input && typeof input[k] !== 'boolean') return k + ' must be true or false';
   for (const k of ['firePresses', 'altPresses']) if (k in input && input[k] !== null && !(Number.isInteger(input[k]) && input[k] >= 0 && input[k] <= 8)) return k + ' must be an integer from 0 to 8';
-  if ('weapon' in input && ![-1, 0, 1].includes(input.weapon)) return 'weapon must be -1, 0 or 1';
+  if ('weapon' in input && ![-1, 0, 1, 2].includes(input.weapon)) return 'weapon must be -1, 0, 1 or 2';
   if ('angles' in input && !(Array.isArray(input.angles) && input.angles.length >= 2 && input.angles.length <= 3 && input.angles.every(Number.isFinite))) return 'angles must be 2 or 3 finite numbers';
   return '';
 }
