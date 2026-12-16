@@ -7,6 +7,7 @@ export const OBJECTIVES = [
 ];
 export const BOSS_ENCOUNTER=7, BOSS_ADDS=8;
 export function goal(g){
+  if(g.stage===0)return 'CLEAR '+g.map.zones[1].name;
   if(g.stage===3){
     if(g.relays.every(Boolean))return 'CLEAR RELAY SECURITY';
     if(g.map.index===2)return 'TRIP SWITCH '+(1+g.relays.indexOf(false))+' OF 3';
@@ -15,6 +16,7 @@ export function goal(g){
   if(g.stage===4 && g.alive)return 'CLEAR CORE SECURITY';
   if(g.stage===4 && g.map.index===3 && g.driveCount<2)return 'RECOVER TWO AUDIT DRIVES';
   if(g.stage===5 && g.map.index===1 && g.upload<360)return 'HOLD CORE RING  '+Math.floor(g.upload/3.6)+'%';
+  if(g.stage===5&&!g.alive&&g.wave<g.map.op.waves)return 'NEXT WAVE  '+(g.wave+1)+' / '+g.map.op.waves;
   if(g.stage===5)return 'SURVIVE WAVE  '+Math.max(1,g.wave)+' / '+g.map.op.waves;
   if(g.stage===6)return g.enemies.some(e=>!e.dead&&ENEMIES[e.kind].boss)?'DEFEAT '+ENEMIES[g.map.op.boss].name:'CLEAR THE ESCORT';
   return OBJECTIVES[g.stage];

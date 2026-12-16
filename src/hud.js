@@ -29,7 +29,10 @@ export class HUD {
     // Direction indicator is driven by the actual objective location.
     const target=objectiveTarget(g),d=v3.sub(target,p.origin);let bearing=Math.atan2(d[1],d[0])*180/Math.PI-p.angles[1];bearing=((bearing+540)%360)-180;
     const dir=Math.abs(bearing)<20?'▲':bearing>0?'◀':'▶';
-    text(dir+'  OBJECTIVE  '+Math.round(v3.len(d)/40)+'m',w-margin,margin+23,11,AMBER,'right');
+    if(w>865){
+      c.fillStyle='rgba(6,12,20,.85)';c.fillRect(w-margin-225,margin,226,22);
+      text(dir+'  OBJECTIVE  '+Math.round(v3.len(d)/40)+'m',w-margin-10,margin+15,11,PAPER,'right');
+    }else text(dir+'  '+Math.round(v3.len(d)/40)+'m',w-margin-8,margin+59,11,AMBER,'right');
     const expanded=a.keys.has('Tab')||a.padState?.held?.map;
     if(w>865&&!expanded)radar(c,g,target,w,h,margin,false,a.padUsed);
     if(!expanded&&g.stage!==0&&g.stage!==2&&g.stage!==6){
@@ -54,7 +57,7 @@ export class HUD {
     if(interact&&g.world.lineClear(g.eye(p),interact.origin)){text('HOLD ['+(a.padUsed?'X':'E')+'] TO '+(interact.kind==='core'?'SHUT DOWN BLOAT CORE':'ISOLATE RELAY'),cx,cy+75,12,AMBER,'center');c.fillStyle='#121818';c.fillRect(cx-90,cy+86,180,5);c.fillStyle=AMBER;c.fillRect(cx-90,cy+86,180*g.interactTicks/120,5);}
     else if(g.tick<360&&!p.hasRifle&&!a.toast)text(g.map.index?'COLLECT THE REMOVER IN THE ENTRY BAY':'MOVE THROUGH THE BAY. ONE PRESS PER SHOT.',cx,h-145,12,PAPER,'center');
     if(a.toast&&a.toast.until>t){const str=a.toast.text;c.fillStyle='rgba(10,13,14,.85)';const tw=Math.min(w-40,str.length*7+38);c.fillRect(cx-tw/2,h-190,tw,35);text(str,cx,h-168,w<900?9:11,AMBER,'center');}
-    if(!p.hasRifle&&(g.map.index||g.stage>=1)){const xy=a.project(v3.add(RIFLE_PICKUP,[0,0,42]));if(xy)text('DEPENDENCY REMOVER / PICK UP',xy[0],xy[1],11,AMBER,'center');}
+    if(!p.hasRifle&&(g.map.index||g.stage>=1)&&g.world.lineClear(a.eye,RIFLE_PICKUP)){const xy=a.project(v3.add(RIFLE_PICKUP,[0,0,42]));if(xy)text('DEPENDENCY REMOVER / PICK UP',xy[0],xy[1],11,AMBER,'center');}
     // Labels are projected above real actors and occluded by world geometry.
     for(const e of g.enemies){if(e.dead||v3.dist(p.origin,e.origin)>800||!g.world.lineClear(a.eye,g.eye(e)))continue;const xy=a.project(v3.add(e.origin,[0,0,47]));if(!xy)continue;const stunned=g.tick<e.stunUntil;const label=stunned?'PROCESS SUSPENDED':e.windup?'▲  INCOMING':ENEMIES[e.kind].name;text(label,xy[0],xy[1],9,stunned?AMBER:e.windup?'#ff7355':'#eef8ff','center');c.fillStyle='#201f19';c.fillRect(xy[0]-29,xy[1]+6,58,3);c.fillStyle=stunned?AMBER:'#bc5445';c.fillRect(xy[0]-29,xy[1]+6,58*e.health/e.maxHealth,3);}
     for(const l of a.fx.labels){const xy=a.project(v3.add(l.origin,[0,0,62+(2-l.life)*20]));if(xy)text(l.text,xy[0],xy[1],11,AMBER,'center');}

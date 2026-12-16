@@ -6,7 +6,7 @@ import {bakeLightmaps,visibleFaces} from '../src/engine/lightmap.js';
 import {Simulation,MAX_ENEMIES,encodeState,decodeState} from '../src/game/simulation.js';
 import {MAX_PROJECTILES} from '../src/game/weapons.js';
 import {levelId,verifyReplay,REPLAY_FORMAT,REPLAY_VERSION} from '../src/game/replay.js';
-import {interactTarget,objectiveTarget,updateObjectives} from '../src/game/objectives.js';
+import {goal,interactTarget,objectiveTarget,updateObjectives} from '../src/game/objectives.js';
 import {recover,records,settle} from '../src/career.js';
 import {play} from './driver.mjs';
 
@@ -20,7 +20,8 @@ const scene=i=>{
 test('four independent collision identities, lightmap budgets and navigable pickups',async()=>{
   const ids=new Set();
   for(let i=0;i<4;i++){
-    const {map,nav}=scene(i);
+    const run=scene(i),{map,nav}=run;
+    assert.equal(goal(run),'CLEAR '+map.zones[1].name);
     ids.add(levelId(map));
     const start=nav.nearest(map.spawn);
     for(const point of [map.rifle,map.power,...map.pickups,...map.drives,map.extract,...map.encounters.flat().map(([,x,y])=>[x,y,25])]){
