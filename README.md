@@ -8,6 +8,12 @@
 
 An original single-player browser FPS about one independent researcher and an industry that needs 32 GB to open a text file. Built with vanilla JavaScript, WebGL2 and adapted [QwakeTF](https://github.com/QSOLKCB/QwakeTF) engine systems. No accounts, telemetry, CDN or backend.
 
+## Armoury
+
+Select **3D Armoury** on the mission brief to rotate three original WebGL models. Drag across the preview or use **Rotate**. The orange PATCH-9 and violet FORK-3 crossbow are available in every starting loadout. Collect the teal Dependency Remover in the field.
+
+Press **3** for the FORK-3. A bolt can link two visible enemies. Its tether and reticle show the 0.9-second recharge, which continues when you switch away. The crossbow has its own energy supply.
+
 ## Hostile Takeover
 
 Choose any operation from the mission brief. Each spans five sectors and ends in a two-phase boss encounter. **Next operation** takes you to the next briefing after extraction.
@@ -51,7 +57,7 @@ node tools/serve.mjs
 # Open http://127.0.0.1:8080/
 ```
 
-Desktop browser with WebGL2, with keyboard and mouse or a standard controller. **WASD** move; **mouse** aim; **Space** jump; **Shift** sprint; **LMB** fire; **RMB** rifle grenade; **B** rifle fire mode; **1/2** select; **Q** precision aim; **F** SHITPOSTER; hold **E** interact; **Esc** pause. Settings include render scale, high-contrast reticle, inverted mouse or controller look, sensitivity, FOV, audio, ability key and reduced effects.
+Desktop browser with WebGL2, with keyboard and mouse or a standard controller. **WASD** move; **mouse** aim; **Space** jump; **Shift** sprint; **LMB** fire; **RMB** rifle grenade; **B** rifle fire mode; **1/2/3** select or **wheel** cycle; **Q** precision aim; **F** SHITPOSTER; hold **E** interact; **Esc** pause. Settings include render scale, high-contrast reticle, inverted mouse or controller look, sensitivity, FOV, audio, ability key and reduced effects.
 
 **Controller:** left stick move (click to sprint), right stick aim, **RT** fire, **LT** precision aim, **RB** 40mm, **LB** SHITPOSTER, **A** jump, hold **X** interact, **Y** weapon, **B** rifle mode, **Start** pause. The D-pad or stick also drives every menu (A select, B back). Unplugging a controller pauses.
 

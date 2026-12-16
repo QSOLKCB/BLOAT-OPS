@@ -20,6 +20,19 @@ const root=path.resolve(__dirname,'..'),fixture=JSON.parse(fs.readFileSync(path.
    await page.click('#inbox-close');
    if(name==='offline'){assert(page.url().endsWith('/dist/BLOAT-OPS-standalone.html'));assert(!requests.some(u=>/^https?:/.test(u)));}
    await page.screenshot({path:path.join(root,'test-results',`${name}-menu.png`)});
+   // The catalogue reuses the game meshes and leaves the mission untouched.
+   await page.click('#armoury-open');
+   assert.equal(await page.innerText('#model-name'),'FORK-3 CROSSBOW');
+   const turn=await page.evaluate(()=>bloat.rotation);
+   await page.click('#turn');
+   assert.notEqual(await page.evaluate(()=>bloat.rotation),turn);
+   for(const slot of [0,1,2]){
+     await page.click('[data-slot="'+slot+'"]');
+     await page.waitForFunction(i=>bloat.preview===i&&bloat.lastFrame.startsWith('armoury/'+i+'/'),slot);
+   }
+   assert.equal(await page.evaluate(()=>bloat.renderer.gl.getError()),0);
+   await page.keyboard.press('Escape');
+   assert(await page.isVisible('#menu'));
    // Exercise the default postprocess and target reallocation before switching to reduced effects.
    assert.equal(await page.evaluate(()=>{
      const a=bloat,gl=a.renderer.gl;
@@ -49,8 +62,25 @@ const root=path.resolve(__dirname,'..'),fixture=JSON.parse(fs.readFileSync(path.
    shots=await page.evaluate(()=>bloat.sim.stats.shots);for(let i=0;i<4;i++)await page.mouse.click(720,450);await page.waitForFunction(n=>bloat.sim.stats.shots===n,shots+4);
    await page.evaluate(()=>{bloat.angles=[0,0,0];});await page.waitForTimeout(50);
    await page.screenshot({path:path.join(root,'test-results',`${name}-pistol.png`),timeout:60000});
+   // Isolate consumption from the eight-round kill reward. During a slow
+   // capture an approaching Harvester can otherwise walk into the bolt.
+   const reserve=await page.evaluate(()=>{
+     const g=bloat.sim;
+     g.enemies=[];
+     return g.player.ammo;
+   });
+   await page.keyboard.press('3');
+   await page.waitForFunction(()=>bloat.sim.player.weapon===2);
+   await page.screenshot({path:path.join(root,'test-results',name+'-crossbow.png'),timeout:60000});
+   shots=await page.evaluate(()=>bloat.sim.stats.shots);
+   await page.mouse.click(720,450);
+   await page.waitForFunction(()=>Number.isInteger(bloat.sim.player.arcReady));
+   assert.equal(await page.evaluate(()=>bloat.sim.stats.shots),shots+1);
+   assert.deepEqual(await page.evaluate(()=>bloat.sim.player.ammo),reserve);
+   await page.mouse.wheel(0,100);
+   await page.waitForFunction(()=>bloat.sim.player.weapon===0);
    // Arrange only the pickup boundary; the simulation grants ownership itself.
-   await page.evaluate(()=>{const g=bloat.sim;g.enemies=[];g.stage=1;g.player.origin=[1180,0,25];g.player.velocity=[0,0,0];});await page.waitForFunction(()=>bloat.sim.player.hasRifle);assert.equal(await page.evaluate(()=>bloat.sim.player.weapon),1);
+   await page.evaluate(()=>{const g=bloat.sim;g.stage=1;g.player.origin=[1180,0,25];g.player.velocity=[0,0,0];});await page.waitForFunction(()=>bloat.sim.player.hasRifle);assert.equal(await page.evaluate(()=>bloat.sim.player.weapon),1);
    shots=await page.evaluate(()=>bloat.sim.stats.shots);await page.mouse.down();await page.waitForFunction(n=>bloat.sim.stats.shots>=n+2,shots);await page.mouse.up();assert(await page.evaluate(()=>bloat.sim.stats.shots)>=shots+2);
    await page.keyboard.press('b');await page.waitForFunction(()=>!bloat.sim.player.rifleAuto);shots=await page.evaluate(()=>bloat.sim.stats.shots);await page.mouse.down();await page.waitForFunction(n=>bloat.sim.stats.shots>n,shots);await page.waitForTimeout(250);await page.mouse.up();assert.equal(await page.evaluate(()=>bloat.sim.stats.shots),shots+1);
    const grenades=await page.evaluate(()=>bloat.sim.player.ammo[2]);await page.mouse.down({button:'right'});await page.waitForFunction(n=>bloat.sim.player.ammo[2]<n,grenades);await page.waitForTimeout(250);await page.mouse.up({button:'right'});assert.equal(await page.evaluate(()=>bloat.sim.player.ammo[2]),grenades-1);

@@ -10,7 +10,7 @@
 <body>
 <canvas id="game" aria-label="First-person game view"></canvas><canvas id="hud" aria-hidden="true"></canvas>
 <div id="interface">
-  <header><a class="wordmark" href="./">QSOL<span>—</span>IMC</a><span class="edition">INDEPENDENT OPERATIONS DIVISION / 2026</span><span id="build-label">BLOAT-OPS / v0.3.0 RC1</span></header>
+  <header><a class="wordmark" href="./">QSOL<span>—</span>IMC</a><span class="edition">INDEPENDENT OPERATIONS DIVISION / 2026</span><span id="build-label">BLOAT-OPS / v0.3.0 RC2</span></header>
   <main id="menu" class="panel">
     <div class="eyebrow" id="operation-title">HOSTILE TAKEOVER / CAMPAIGN</div>
     <h1>BLOAT<span>OPS</span><b>///</b></h1>
@@ -30,6 +30,21 @@
       <div class="target-line">PRIORITY TARGET<strong id="target">ENTERPRISE SOLUTIONS ARCHITECT</strong></div>
     </aside>
   </main>
+  <section id="armoury" hidden aria-label="Armoury">
+    <div id="turntable" aria-hidden="true"></div>
+    <div class="catalogue">
+      <div class="eyebrow">QSOL—IMC &nbsp; / &nbsp; ARMOURY &nbsp; / &nbsp; <span id="model-id"></span></div>
+      <h2 id="model-name" aria-live="polite"></h2>
+      <span id="model-info"></span>
+    </div>
+    <nav aria-label="Weapon models">
+      <button id="armoury-back">↙ BACK</button>
+      <button data-slot="0">01 &nbsp; PATCH-9</button>
+      <button data-slot="1">02 &nbsp; REMOVER</button>
+      <button data-slot="2">03 &nbsp; FORK-3</button>
+      <button id="turn">ROTATE ↻</button>
+    </nav>
+  </section>
   <section id="pause" class="dialog" hidden><div class="eyebrow">PROCESS SUSPENDED</div><h2>TAKE A BREATHER.</h2><p>The consultants are still billing.</p><button id="resume" class="primary">RESUME OPERATION ↗</button><button id="pause-inbox" class="quiet">AUDIT INBOX +</button><button id="pause-settings" class="quiet">CONTROLS & SETTINGS +</button><button id="checkpoint-restart" class="quiet" hidden>RESTART FROM CHECKPOINT ↺</button><button id="restart" class="quiet">RESTART MISSION ↺</button><button id="replay-export" class="quiet">EXPORT REPLAY ↓</button><button id="suspend" class="quiet">SUSPEND & RETURN ↓</button><button id="quit" class="quiet">ABANDON RUN / MISSION BRIEF ↗</button><p class="small" id="suspend-info"></p></section>
   <section id="inbox" class="dialog" hidden>
     <div class="eyebrow">AUDIT INBOX / RECOVERED CORRESPONDENCE</div>
@@ -38,7 +53,7 @@
     <nav><button id="previous-folder">← PREVIOUS</button><button id="next-folder">NEXT →</button></nav>
     <button id="inbox-close" class="primary">CLOSE INBOX ↗</button>
   </section>
-  <section id="settings" class="dialog" hidden><div class="eyebrow">OPERATOR CONFIGURATION</div><h2>KEEP IT LEAN.</h2><div class="controls"><p><kbd>W A S D</kbd> Move &nbsp; <kbd>MOUSE</kbd> Aim</p><p><kbd>SPACE</kbd> Jump &nbsp; <kbd>SHIFT</kbd> Sprint</p><p><kbd>LMB</kbd> Fire &nbsp; <kbd>RMB</kbd> 40mm grenade</p><p><kbd>B</kbd> Rifle mode &nbsp; <kbd>1 / 2</kbd> Weapon &nbsp; <kbd>Q</kbd> Precision aim</p><p><kbd>E</kbd> Hold to interact &nbsp; <kbd>ESC</kbd> Pause</p><p><kbd>CONTROLLER</kbd> Left stick move (click: sprint) &nbsp; Right stick aim &nbsp; <kbd>RT</kbd> Fire &nbsp; <kbd>LT</kbd> Precision aim</p><p><kbd>RB</kbd> 40mm &nbsp; <kbd>LB</kbd> SHITPOSTER &nbsp; <kbd>A</kbd> Jump &nbsp; <kbd>X</kbd> Hold to interact &nbsp; <kbd>Y</kbd> Weapon &nbsp; <kbd>B</kbd> Rifle mode &nbsp; <kbd>START</kbd> Pause</p><p>Menus: D-pad or stick moves, <kbd>A</kbd> selects, <kbd>B</kbd> goes back. Unplugging a controller pauses.</p></div>
+  <section id="settings" class="dialog" hidden><div class="eyebrow">OPERATOR CONFIGURATION</div><h2>KEEP IT LEAN.</h2><div class="controls"><p><kbd>W A S D</kbd> Move &nbsp; <kbd>MOUSE</kbd> Aim</p><p><kbd>SPACE</kbd> Jump &nbsp; <kbd>SHIFT</kbd> Sprint</p><p><kbd>LMB</kbd> Fire &nbsp; <kbd>RMB</kbd> 40mm grenade</p><p><kbd>B</kbd> Rifle mode &nbsp; <kbd>1 / 2 / 3</kbd> Weapon · 3 Crossbow &nbsp; <kbd>Q</kbd> Precision aim</p><p><kbd>E</kbd> Hold to interact &nbsp; <kbd>ESC</kbd> Pause</p><p><kbd>CONTROLLER</kbd> Left stick move (click: sprint) &nbsp; Right stick aim &nbsp; <kbd>RT</kbd> Fire &nbsp; <kbd>LT</kbd> Precision aim</p><p><kbd>RB</kbd> 40mm &nbsp; <kbd>LB</kbd> SHITPOSTER &nbsp; <kbd>A</kbd> Jump &nbsp; <kbd>X</kbd> Hold to interact &nbsp; <kbd>Y</kbd> Weapon &nbsp; <kbd>B</kbd> Rifle mode &nbsp; <kbd>START</kbd> Pause</p><p>Menus: D-pad or stick moves, <kbd>A</kbd> selects, <kbd>B</kbd> goes back. Unplugging a controller pauses.</p></div>
     <p><kbd>TAB / VIEW</kbd> Hold for tactical map</p>
     <label class="check"><input id="invert" type="checkbox"> Invert mouse look</label>
     <label class="check"><input id="run" type="checkbox"> Always sprint (hold sprint to walk)</label>
@@ -60,8 +75,8 @@
   </section>
   <section id="result" class="dialog" hidden><div class="eyebrow" id="result-kind"></div><h2 id="result-title"></h2><p id="result-message"></p><div id="result-stats"></div><p id="award"></p><button id="next" class="primary" hidden>NEXT OPERATION ↗</button><button id="retry"  class="primary">RUN IT AGAIN ↺</button><button id="result-checkpoint" class="quiet" hidden>RESTART FROM CHECKPOINT ↺</button><button id="result-export" class="quiet">EXPORT REPLAY ↓</button><button id="result-menu" class="quiet">MISSION BRIEF ↗</button></section>
   <section id="replay" class="dialog" hidden><div class="eyebrow">REPLAY VERIFICATION</div><h2 id="replay-title"></h2><p id="replay-message"></p><ul id="replay-errors"></ul><button id="replay-watch" class="primary" hidden>WATCH REPLAY ↗</button><button id="replay-again" class="quiet">CHOOSE ANOTHER FILE +</button><button id="replay-close" class="quiet">MISSION BRIEF ↗</button></section>
-  <footer id="menu-footer"><span>CORRECTNESS OUTRANKS SPEED.</span><span>STATIC / OFFLINE CAPABLE / NO TELEMETRY</span><button id="credits-open" class="quiet">CREDITS +</button></footer>
-  <section id="credits" class="dialog" hidden><div class="eyebrow">PROVENANCE</div><h2>BUILT ON GOOD WORK.</h2><p>Original game and mission: QSOL-IMC / BLOAT-OPS contributors. Apache-2.0.</p><p>Engine: QSOLKCB/QwakeTF, Apache-2.0. Adapted from commit a1f7dbbd2dc34bb29b179042eb22cfe4bd411815.</p><p>Character and weapon models: Quaternius, CC0 1.0. Industrial textures: LibreQuake contributors, BSD-3-Clause.</p><p>All fictional companies and characters are satirical. No original commercial game assets are used.</p><div id="license-text"></div><button id="credits-close" class="primary">RETURN ↗</button></section>
+  <footer id="menu-footer"><span>CORRECTNESS OUTRANKS SPEED.</span><button id="armoury-open" class="quiet" disabled>3D ARMOURY +</button><button id="credits-open" class="quiet">CREDITS +</button></footer>
+  <section id="credits" class="dialog" hidden><div class="eyebrow">PROVENANCE</div><h2>BUILT ON GOOD WORK.</h2><p>Original game and mission: QSOL-IMC / BLOAT-OPS contributors. Apache-2.0.</p><p>Engine: QSOLKCB/QwakeTF, Apache-2.0. Adapted from commit a1f7dbbd2dc34bb29b179042eb22cfe4bd411815.</p><p>First-person models by BLOAT-OPS contributors. Characters and imported models by Quaternius, CC0 1.0. Industrial textures: LibreQuake contributors, BSD-3-Clause.</p><p>All fictional companies and characters are satirical. No original commercial game assets are used.</p><div id="license-text"></div><button id="credits-close" class="primary">RETURN ↗</button></section>
 </div>
 <div id="live-message" role="status" class="sr-only"></div>
 <noscript>This game needs JavaScript and WebGL2. It runs locally without accounts or external services.</noscript>

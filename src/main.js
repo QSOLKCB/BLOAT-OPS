@@ -12,6 +12,7 @@ import {interactCommand,checkpointKey} from './operator.js';
 import {Score} from './score.js';
 import {Sound} from './sound.js';
 import {Effects} from './effects.js';
+import {Arsenal} from './arsenal.js';
 import {HUD} from './hud.js';
 import {buildLevel} from './game/level.js';
 import {OPERATIONS} from './game/operations.js';
@@ -23,7 +24,7 @@ import {records,settle,timer,CAREER,SAVE,recover} from './career.js';
 import {Simulation,FixedClock,encodeState,decodeState} from './game/simulation.js';
 import {levelId,validateReplay,verifyReplay,REPLAY_FORMAT,REPLAY_VERSION} from './game/replay.js';
 import {goal} from './game/objectives.js';
-import {WEAPONS} from './game/weapons.js';
+import {ARC,WEAPONS,cycleSlot} from './game/weapons.js';
 import {ENEMIES} from './game/enemies.js';
 import {FpsGamepad,PadNav,standardPads,lookRate} from './gamepad.js';
 const $=id=>document.getElementById(id);
@@ -63,7 +64,7 @@ export class App {
   async selectOperation(index){
     if(this.loadingMap||(this.map&&this.screen!=='menu'))return;
     this.loadingMap=true;this.ready=false;
-    for(const b of [...this.operations,$('start'),$('replay-open'),$('continue')])b.disabled=true;
+    for(const b of [...this.operations,$('start'),$('replay-open'),$('armoury-open'),$('continue')])b.disabled=true;
     try{
       const op=OPERATIONS[index];
       this.loading('PREPARING '+op.name.toUpperCase());
@@ -87,7 +88,7 @@ export class App {
     finally{
       this.loadingMap=false;
       for(const b of this.operations)b.disabled=false;
-      for(const b of [$('start'),$('replay-open'),$('continue')])b.disabled=!this.ready;
+      for(const b of [$('start'),$('replay-open'),$('armoury-open'),$('continue')])b.disabled=!this.ready;
     }
   }
   refreshBrief(){
@@ -142,13 +143,7 @@ export class App {
     this.firmware=model([[[-13,-13,-13],[13,13,13],'amber_fbr'],[[-19,-19,-18],[19,19,-13],'steel']]);
     this.terminal=model([[[-22,-16,-15],[22,16,9],'grip_fbr'],[[-23,-13,-9],[23,13,6],'terminal_fbr'],
       [[-24,-9,-7],[24,9,3],'grip_fbr'],[[-24.5,-6,-6],[24.5,6,-3],'health_fbr']]);
-    this.pistol=model([
-      [[-1,-1.68,1],[11,1.68,2.31],'grip_fbr'],[[-.7,-1.7,2],[10,1.7,2.38],'steel'],
-      [[-.6,-1.25,.18],[.12,1.25,1.6],'grip_fbr'],[[-.65,-.8,.74],[-.6,.8,1.14],'health_fbr'],
-      ...Array.from({length:5},(_,i)=>[[i*.58,-1.73,1],[i*.58+.2,1.73,2.3],'gunmetal_fbr']),
-      [[-2,-1.9,-5],[2.9,1.9,-.4],'grip_fbr'],[[-6,-2.1,-8.8],[-1,2.2,-3],'gunmetal_fbr'],
-      [[-4,-2.2,-6.8],[-3,2.3,-3.1],'amber_fbr'],[[0,-1.6,0],[12,1.6,2.5],'gunmetal_fbr'],[[0,-1.4,-7],[3,1.4,0],'grip_fbr'],[[3,-.6,-3],[7,.6,-2],'gunmetal_fbr'],[[6,-.6,-2],[7,.6,0],'gunmetal_fbr'],[[12,-.9,.7],[15,.9,1.8],'gunmetal_fbr'],[[10,-.3,2.5],[11,.3,3.2],'sight_fbr'],[[0,-1.6,2.5],[1,-.7,3.2],'gunmetal_fbr'],[[0,.7,2.5],[1,1.6,3.2],'gunmetal_fbr']]);
-    this.launcher=model([[[8,-1.7,-4.5],[20,1.7,-1.5],'grip_fbr'],[[20,-1.3,-4.1],[25,1.3,-1.9],'gunmetal_fbr'],[[8,-1.8,-4],[11,-1.7,-2],'amber_fbr']]);
+    this.arsenal=new Arsenal(r);
     this.grenade=model([[[-3,-2,-2],[3,2,2],'amber_fbr']]);
     this.bolt=model([[[-5,-3,-3],[5,3,3],'core_fbr']]);
     this.drive=model([[[-10,-6,-11],[10,6,11],'grip_fbr'],[[-11,-7,1],[11,7,6],'health_fbr'],[[-6,-4,11],[6,4,16],'gunmetal_fbr']]);
@@ -162,6 +157,27 @@ export class App {
     });
   }
   bindUI(){
+    const table=$('turntable'),slots=[...$('armoury').querySelectorAll('[data-slot]')];
+    const display=slot=>{
+      this.preview=slot;this.rotation=slot===ARC?32:68;
+      $('model-id').textContent='0'+(slot+1)+' OF 03';
+      $('model-name').textContent=WEAPONS[slot].name;
+      $('model-info').textContent=[
+        'Issued at entry  /  Semi-auto',
+        'Field pickup  /  Select fire + 40mm',
+        'Issued at entry  /  Arc link + 0.9s recharge',
+      ][slot];
+      $('armoury').style.setProperty('--accent',['#ffa24e','#5feade','#d7acff'][slot]);
+      slots.forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===slot)));
+    };
+    slots.forEach((btn,i)=>btn.onclick=()=>display(i));
+    $('armoury-open').onclick=()=>{display(ARC);this.show('armoury');slots[ARC].focus();};
+    $('armoury-back').onclick=()=>{this.show('menu');$('armoury-open').focus();};
+    $('turn').onclick=()=>{this.rotation=(this.rotation+30)%360;};
+    table.onpointerdown=e=>table.setPointerCapture(e.pointerId);
+    table.onpointermove=e=>{
+      if(table.hasPointerCapture(e.pointerId))this.rotation=(this.rotation-e.movementX*.5)%360;
+    };
     const folder=i=>{
       this.folder=1+((i-1+FILES.length)%FILES.length);
       displayInbox(this.files,this.folder);
@@ -193,23 +209,27 @@ export class App {
   }
   fillSettings(){for(const k of ['sensitivity','fov','volume','padSensitivity','resolution']){$(k).value=this.settings[k];$(k+'-value').textContent=this.settings[k];}for(const k of ['reduced','shake','debug','padInvert','invert','contrast','bloom','run','tap','music'])$(k).checked=this.settings[k];$('ability-key').value=this.settings.abilityKey;}
   saveSettings(){for(const k of ['sensitivity','fov','volume','padSensitivity','resolution'])this.settings[k]=Number($(k).value);for(const k of ['reduced','shake','debug','padInvert','invert','contrast','bloom','run','tap','music'])this.settings[k]=$(k).checked;this.settings.abilityKey=$('ability-key').value;this.audio.setVolume(this.settings.volume);try{localStorage.setItem('bloat-ops.settings.v1',JSON.stringify(this.settings));}catch{}}
-  show(screen){this.screen=screen;for(const id of ['menu','pause','settings','result','credits','replay','inbox'])$(id).hidden=id!==screen;for(const id of ['checkpoint-restart','result-checkpoint'])$(id).hidden=!this.checkpoint||!!this.watch;for(const id of ['replay-export','result-export'])$(id).hidden=!!this.watch;$('interface').classList.toggle('playing',!!this.sim&&screen!=='menu');if(screen!=='playing'){this.clearInput();this.clock.reset();this.audio?.ambient(false);this.score?.stop();}}
+  show(screen){this.screen=screen;for(const id of ['menu','pause','settings','result','credits','replay','inbox','armoury'])$(id).hidden=id!==screen;for(const id of ['checkpoint-restart','result-checkpoint'])$(id).hidden=!this.checkpoint||!!this.watch;for(const id of ['replay-export','result-export'])$(id).hidden=!!this.watch;$('interface').classList.toggle('playing',!!this.sim&&screen!=='menu');if(screen!=='playing'){this.clearInput();this.clock.reset();this.audio?.ambient(false);this.score?.stop();}}
   start(seed=this.sim?.seed??0xB10A7001){if(!this.ready)return;this.resumedSave=null;this.watch=null;this.checkpoint=null;this.sim=new Simulation(this.map,this.nav,seed);this.progress=checkpointKey(this.sim);this.angles=[0,0,0];this.fx=new Effects();this.recording=[];this.recordingTruncated=false;this.toast=null;this.hitUntil=this.damageUntil=0;this.weapon=-1;this.resume();}
   resume(){if(!this.sim||this.sim.status!=='playing')return;this.clearInput();this.clock.reset();this.show('playing');this.audio.start(this.settings.volume);this.audio.ambient(true);if(this.settings.music)this.score.start(this.audio.ctx,this.audio.master,this.map.index,this.pcm);this.last=performance.now();const result=$('game').requestPointerLock?.();if(result?.catch)result.catch(()=>{if(!this.padUsed)this.toast={text:'CLICK THE VIEW TO CAPTURE THE MOUSE',until:this.sim.tick/60+5};});}
   pause(){if(this.screen!=='playing')return;$('suspend-info').textContent='Suspending replaces your single local save. Restart checkpoints stay in this session.';
     this.show('pause');if(document.pointerLockElement)document.exitPointerLock();}
   clearInput(){this.use={};this.pad.disarm();this.padState=null;this.keys.clear();this.buttons.clear();this.abilityPressed=false;this.modePressed=false;this.firePresses=0;this.altPresses=0;this.weapon=-1;}
   bindInput(){
-    window.addEventListener('keydown',e=>{if(['Space','Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)&&this.screen==='playing')e.preventDefault();if(e.code==='Escape'){if(this.screen==='inbox')$('inbox-close').click();else if(this.screen==='playing')this.pause();else if(this.screen==='watch')this.stopWatch();return;}if(this.screen!=='playing')return;if(e.repeat)return;this.padUsed=false;this.keys.add(e.code);if(e.code===this.settings.abilityKey)this.abilityPressed=true;if(e.code==='KeyE')this.use.press=true;if(e.code==='Digit1')this.weapon=0;if(e.code==='Digit2')this.weapon=1;if(e.code==='KeyB')this.modePressed=true;if(e.code==='KeyP')this.settings.debug=!this.settings.debug;});
+    window.addEventListener('keydown',e=>{if(['Space','Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)&&this.screen==='playing')e.preventDefault();if(e.code==='Escape'){if(this.screen==='armoury')$('armoury-back').click();else if(this.screen==='inbox')$('inbox-close').click();else if(this.screen==='playing')this.pause();else if(this.screen==='watch')this.stopWatch();return;}if(this.screen!=='playing')return;if(e.repeat)return;this.padUsed=false;this.keys.add(e.code);if(e.code===this.settings.abilityKey)this.abilityPressed=true;if(e.code==='KeyE')this.use.press=true;if(e.code==='Digit1')this.weapon=0;if(e.code==='Digit2')this.weapon=1;if(e.code==='Digit3')this.weapon=ARC;if(e.code==='KeyB')this.modePressed=true;if(e.code==='KeyP')this.settings.debug=!this.settings.debug;});
     window.addEventListener('keyup',e=>this.keys.delete(e.code));
     window.addEventListener('mousemove',e=>{if(this.screen==='playing'&&document.pointerLockElement===$('game')){if(this.ignoreMouse){this.ignoreMouse=false;return;}this.angles[1]-=e.movementX*this.settings.sensitivity*.035;this.angles[0]=clamp(this.angles[0]+e.movementY*this.settings.sensitivity*.035*(this.settings.invert?-1:1),-85,85);}});
     $('game').addEventListener('mousedown',e=>{if(this.screen!=='playing')return;if(document.pointerLockElement!==$('game')){const p=$('game').requestPointerLock?.();p?.catch?.(()=>{});return;}if(!this.buttons.has(e.button)){if(e.button===0)this.firePresses=Math.min(8,this.firePresses+1);if(e.button===2)this.altPresses=Math.min(8,this.altPresses+1);}this.buttons.add(e.button);});
     window.addEventListener('mouseup',e=>this.buttons.delete(e.button));$('game').addEventListener('contextmenu',e=>e.preventDefault());
-    $('game').addEventListener('wheel',e=>{if(this.screen==='playing'&&e.deltaY&&this.sim.player.hasRifle){e.preventDefault();this.weapon=1-this.sim.player.weapon;}},{passive:false});
+    $('game').addEventListener('wheel',e=>{if(this.screen==='playing'&&e.deltaY){e.preventDefault();this.cycle(e.deltaY);}},{passive:false});
     document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement){this.ignoreMouse=true;if(this.screen!=='playing'){document.exitPointerLock();return;}}if(!document.pointerLockElement&&this.screen==='playing')this.pause();});
     window.addEventListener('blur',()=>this.pause());
     // An unplugged controller pauses instead of leaving the operator stranded mid-fight.
     window.addEventListener('gamepaddisconnected',()=>this.pause());document.addEventListener('visibilitychange',()=>{if(document.hidden)this.pause();});
+  }
+  cycle(direction=1){
+    const p=this.sim.player;
+    this.weapon=cycleSlot(this.weapon>=0&&(this.weapon!==1||p.hasRifle)?this.weapon:p.weapon,p.hasRifle,direction);
   }
   input(){const k=this.keys,firePresses=this.firePresses,altPresses=this.altPresses,toggleMode=this.modePressed;this.firePresses=this.altPresses=0;this.modePressed=false;
     // Controller input merges into the same command the keyboard and mouse produce (src/gamepad.js).
@@ -223,7 +243,7 @@ export class App {
       if(s.pressed.pause){this.pause();return;}
       if(s.pressed.fire)this.firePresses=Math.min(8,this.firePresses+1);if(s.pressed.secondary)this.altPresses=Math.min(8,this.altPresses+1);
       if(s.held.interact&&!this.use.pad)this.use.press=true;this.use.pad=s.held.interact;
-      if(s.pressed.ability)this.abilityPressed=true;if(s.pressed.mode)this.modePressed=true;if(s.pressed.weapon)this.weapon=1-this.sim.player.weapon;
+      if(s.pressed.ability)this.abilityPressed=true;if(s.pressed.mode)this.modePressed=true;if(s.pressed.weapon)this.cycle();
       const k=this.settings.padSensitivity*dt*(s.held.aim?.45:1);
       this.angles[1]-=lookRate(s.look[1],1)*k;this.angles[0]=clamp(this.angles[0]+lookRate(s.look[0],1)*k*(this.settings.padInvert?-1:1),-85,85);
       return;
@@ -234,7 +254,7 @@ export class App {
   }
   // Menus: D-pad / stick moves focus spatially, A activates, left/right adjusts a focused setting, B goes back.
   menuPad(pads,now){
-    const root=['menu','pause','settings','result','credits','replay','inbox'].includes(this.screen)?$('interface'):null,context=root?this.screen:'';
+    const root=['menu','pause','settings','result','credits','replay','inbox','armoury'].includes(this.screen)?$('interface'):null,context=root?this.screen:'';
     if(context!==this.navContext){this.navContext=context;this.padNav.disarm();}
     if(!root)return;const actions=this.padNav.sample(pads,now);if(!actions.length)return;
     const items=[...root.querySelectorAll('button,select,input,summary,a[href]')].filter(el=>!el.disabled&&!el.closest('[hidden]')&&el.getClientRects().length);if(!items.length)return;
@@ -242,7 +262,7 @@ export class App {
     const nudge=(el,dir)=>{if(el.tagName==='SELECT'){const i=clamp(el.selectedIndex+dir,0,el.options.length-1);if(i!==el.selectedIndex){el.selectedIndex=i;el.dispatchEvent(new Event('change',{bubbles:true}));}return true;}if(el.tagName==='INPUT'&&el.type==='range'){dir>0?el.stepUp():el.stepDown();el.dispatchEvent(new Event('input',{bubbles:true}));return true;}return false;};
     const focus=el=>{el.focus({preventScroll:true,focusVisible:true});el.classList.add('pad-focus');el.addEventListener('blur',()=>el.classList.remove('pad-focus'),{once:true});el.scrollIntoView?.({block:'nearest'});};
     for(const a of actions){
-      if(a==='back'){if(this.screen==='inbox')$('inbox-close').click();else if(this.screen==='settings')$('settings-close').click();else if(this.screen==='credits')$('credits-close').click();else if(this.screen==='pause')this.resume();else if(this.screen==='replay')$('replay-close').click();return;}
+      if(a==='back'){if(this.screen==='armoury')$('armoury-back').click();else if(this.screen==='inbox')$('inbox-close').click();else if(this.screen==='settings')$('settings-close').click();else if(this.screen==='credits')$('credits-close').click();else if(this.screen==='pause')this.resume();else if(this.screen==='replay')$('replay-close').click();return;}
       // The first press lands on the screen's primary action (BEGIN, RESUME, RUN IT AGAIN, SAVE), not the logo link.
       if(!cur){focus(items.find(el=>el.classList.contains('primary'))||items[0]);return;}
       if(a==='confirm'){if(cur.tagName==='SELECT'){cur.selectedIndex=(cur.selectedIndex+1)%cur.options.length;cur.dispatchEvent(new Event('change',{bubbles:true}));}else if(cur.tagName==='INPUT'&&cur.type==='range')nudge(cur,1);else cur.click();return;}
@@ -254,6 +274,16 @@ export class App {
     }
   }
   consumeEvents(){const g=this.sim,t=g.tick/60;for(const e of g.events){
+    if(e.type==='arcShot')this.audio.fx('arc');
+    if(e.type==='arcImpact'){
+      const color=[.72,.42,1];
+      this.fx.burst(e.origin,color,this.settings.reduced?4:19);
+      if(e.end){
+        this.fx.burst(e.end,color,9);
+        if(this.fx.lines.length<128)this.fx.lines.push({a:e.origin,b:e.end,color,life:.18});
+      }
+      this.audio.fx('spark',e.origin,.5);
+    }
     if(e.type==='shot'){this.audio.fx(e.alt?'cannon':e.weapon?'rifle':'pistol');if(this.fx.lines.length<128)this.fx.lines.push({a:e.origin,b:e.end,color:[1,.66,.23],life:.06});this.fx.burst(e.end,[.95,.66,.25],e.hit?6:3);}
     if(e.type==='hit'){this.hitUntil=t+.12;this.audio.fx('hit',null,.3);}
     if(e.type==='explosion'){this.fx.burst(e.origin,[1,.45,.12],this.settings.reduced?12:50);this.audio.fx('explosion',e.origin);}
@@ -310,8 +340,8 @@ export class App {
     else if(this.screen==='watch'){this.clock.advance(dt,()=>{const w=this.watch;if(!w||this.sim.status!=='playing')return;if(w.index>=w.replay.inputs.length){this.finishWatch();return;}const input=w.replay.inputs[w.index++];if(input.angles)this.angles=[input.angles[0],input.angles[1],0];this.sim.step(input);this.consumeEvents();});this.fx.update(dt);}this.simMs=performance.now()-before;
     // Static overlays retain the last submitted frame. Continue polling
     // controllers and redraw on resize, operation changes and new settings.
-    const frozen=(this.screen==='menu'&&this.settings.reduced)||['pause','result','settings','credits','replay','inbox'].includes(this.screen);
-    const key=frozen?[this.screen,this.level,innerWidth,innerHeight,devicePixelRatio,this.settings.resolution,this.settings.reduced,this.settings.bloom,this.settings.fov,this.settings.contrast,this.settings.debug].join('/'):'';
+    const frozen=(this.screen==='menu'&&this.settings.reduced)||['pause','result','settings','credits','replay','inbox','armoury'].includes(this.screen);
+    const key=frozen?[this.screen,this.preview,this.rotation,this.level,innerWidth,innerHeight,devicePixelRatio,this.settings.resolution,this.settings.reduced,this.settings.bloom,this.settings.fov,this.settings.contrast,this.settings.debug].join('/'):'';
     if(!frozen||key!==this.lastFrame){
       const r0=performance.now();this.render(now/1000);this.hud.draw();this.renderMs=performance.now()-r0;this.frames++;
     }
@@ -320,6 +350,11 @@ export class App {
     requestAnimationFrame(t=>this.frame(t));
   }
   render(time){const r=this.renderer,g=this.sim,p=g?.player;
+    if(this.screen==='armoury'){
+      this.arsenal.inspect(r,this.preview,this.rotation);
+      if(this.settings.bloom&&!this.settings.reduced)this.finish();
+      return;
+    }
     const {rifle:RIFLE_PICKUP,power:POWERUP,relay:RELAYS,core:CORE,zones,op}=this.map;
     const EXTRACT=g?.shift?.pass?this.map.spawn:this.map.extract;
     let angles,eye;
@@ -340,8 +375,8 @@ export class App {
       if(g.shift?.mark)r.dlights.push({origin:g.shift.mark.origin,radius:213,color:[1,.08,.02]});
       if(g.stage===7)r.dlights.push({origin:EXTRACT,radius:235,color:[.2,1,.6]});
     }
-    if(g){for(const pr of g.projectiles.slice(0,6))r.dlights.push({origin:pr.origin,radius:150,color:pr.owner==='player'?[1,.6,.2]:[1,.22,.08]});if(g.tick<p.abilityUntil)r.dlights.push({origin:eye,radius:300,color:[.7,.45,.13]});}
-    if(g&&!this.settings.reduced&&g.tick-p.lastFire<5)r.dlights.push({origin:v3.ma(eye,50,angleVectors(angles).forward),radius:230,color:[1,.46,.15]});
+    if(g){for(const pr of g.projectiles.slice(0,6))r.dlights.push({origin:pr.origin,radius:150,color:pr.arc?[.58,.16,1]:pr.owner==='player'?[1,.6,.2]:[1,.22,.08]});if(g.tick<p.abilityUntil)r.dlights.push({origin:eye,radius:300,color:[.7,.45,.13]});}
+    if(g&&!this.settings.reduced&&g.tick-p.lastFire<5)r.dlights.push({origin:v3.ma(eye,50,angleVectors(angles).forward),radius:230,color:p.lastWeapon===ARC?[.55,.17,1]:[1,.46,.15]});
     r.beginFrame(eye,angles,!g?80:p.aiming?65:this.settings.fov,film);r.drawWorld();
     r.drawBrushModel(this.art.scenery,[0,0,0],[1,1,1]);
     const lights=[];
@@ -377,7 +412,7 @@ export class App {
         glow(s.origin,68,[.1,1,.32],.42);
         r.drawBrushModel(this.pickup,v3.add(s.origin,[0,0,Math.sin(film*2+s.id)*3]),[1,1.4,1.2],[0,film*25,0]);
       }
-      if(!p.hasRifle)r.drawModel(this.assets.model('rifle'),0,0,0,m4.model(v3.add(RIFLE_PICKUP,[0,0,15]),[0,film*35,0],.65),'default',[1.3,1.1,.7]);
+      if(!p.hasRifle)this.arsenal.pickup(r,RIFLE_PICKUP,film);
       if(!p.unlocked)r.drawBrushModel(this.firmware,POWERUP,[1,.9,.6],[0,film*35,0]);
       for(let i=0;i<RELAYS.length;i++)if(vis(RELAYS[i],this.terminal))r.drawBrushModel(this.terminal,RELAYS[i],g.relays[i]?[.2,.35,.2]:[1,1,.7]);
       r.drawBrushModel(this.terminal,CORE,g.stage>=5?[.2,.25,.2]:[1,.8,.5]);
@@ -395,17 +430,15 @@ export class App {
         // Both character meshes already include a gun animated with the hand.
         r.drawModel(this.assets.model(model),fa,fb,blend,m4.model(o,[0,e.angles[1],0],def.scale||1),'default',[.95,.9,.8],tint);
       }
-      for(const pr of g.projectiles)if(vis(pr.origin,pr.gravity?this.grenade:this.bolt))r.drawBrushModel(pr.gravity?this.grenade:this.bolt,pr.origin,pr.owner==='player'?[1,.8,.3]:[1,.3,.1]);
-      for(const pr of g.projectiles)glow(pr.origin,58,pr.gravity?[1,.69,.18]:[1,.18,.06],.78);
+      for(const pr of g.projectiles)if(!pr.arc&&vis(pr.origin,pr.gravity?this.grenade:this.bolt))r.drawBrushModel(pr.gravity?this.grenade:this.bolt,pr.origin,pr.owner==='player'?[1,.8,.3]:[1,.3,.1]);
+      for(const pr of g.projectiles)if(pr.arc){
+        const dir=v3.norm(pr.velocity);
+        for(let k=0;k<7;k++)glow(v3.ma(pr.origin,-4*k,dir),k?22:40,k?[.58,.15,1]:[.95,.72,1],1-k/8);
+      }else glow(pr.origin,58,pr.gravity?[1,.69,.18]:[1,.18,.06],.78);
       r.drawSprites(decals,[90,0,0]);
       r.drawSprites(lights,angles);
       this.fx.draw(r);
-      if(!p.dead){const {forward,right,up}=angleVectors(angles),kick=Math.max(0,1-(g.tick-p.lastFire)/10);
-        const stride=this.settings.shake&&!p.aiming&&p.onGround?Math.min(1,Math.hypot(...p.velocity)/300):0;
-        const sway=Math.sin(t*8.5)*stride*.42,lower=(p.speed>250?1.3:.28)*stride;
-        const pos=v3.add(v3.ma(eye,12-kick*3,forward),v3.add(v3.scale(right,p.aiming?3:9+sway),
-          v3.scale(up,-10-kick-lower+Math.sin(t*17)*stride*.22)));
-        r.beginViewModel();if(p.weapon===0)r.drawBrushModel(this.pistol,v3.add(pos,v3.add(v3.scale(right,-3),v3.scale(up,3))),[1.3,1.2,1.05],[angles[0]+kick*3,angles[1],0]);else {r.drawModel(this.assets.model('rifle'),0,0,0,m4.model(pos,[angles[0]+kick*3,angles[1],0],.60),'default',[1.3,1.2,1.05]);r.drawBrushModel(this.launcher,pos,[1.1,1,.85],[angles[0]+kick*3,angles[1],0]);}r.endViewModel();}
+      if(!p.dead)this.arsenal.view(r,g,this.settings);
       const basis=angleVectors(angles);this.audio.setListener(eye,basis.forward,basis.up);
     }else{
       const def=ENEMIES[op.boss],name=def.model;
