@@ -1,6 +1,7 @@
 // Local canvas materials and retained, purely decorative architecture.
 // Art is attached to ceilings, solid surfaces and terminal footprints.
 import {boxBrush} from './engine/world.js';
+import {buildDistrict} from './district.js';
 import {buildPlant} from './plant.js';
 import {Random} from './game/random.js';
 
@@ -223,6 +224,7 @@ export function industrial(r,map,assets){
       block(x+242*Math.cos(theta),y+242*Math.sin(theta),.9,11,11,.3,'trim');
     }
   }
+  const district=buildDistrict(r,map,tex,block,quad,screens);
   const scenery=r.buildBrushModel(boxes,tex);
   scenery.groups.push({...r.makeGroupVAO(tubes),tex:tubes.tex},...screens);
   const c=canvas(96,96),fade=c.createRadialGradient(48,48,0,48,48,47);
@@ -241,5 +243,5 @@ export function industrial(r,map,assets){
     dial.rotate(Math.PI/2);dial.fillRect(-4,-250,8,53);
   }
   const halo=r.textureFromImage(dial.canvas);
-  return {tex,plant,scenery,glows,glow,halo,gates};
+  return {tex,plant,scenery,glows,glow,halo,gates,district};
 }

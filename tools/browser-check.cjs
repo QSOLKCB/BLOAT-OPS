@@ -12,6 +12,12 @@ const root=path.resolve(__dirname,'..'),fixture=JSON.parse(fs.readFileSync(path.
    if(name==='offline')await page.route(/^https?:/,route=>route.abort());
    const started=Date.now();await page.goto(url,{waitUntil:'load'});await page.waitForFunction(()=>window.bloat?.ready,null,{timeout:90000});const loadMs=Date.now()-started;
    assert.equal(await page.evaluate(()=>bloat.assets.models.size),4);
+   assert.equal(await page.evaluate(()=>bloat.preparation.mode),'worker','actual worker prepared initial scene');
+   assert.equal(await page.locator('.operation').count(),7);
+   await page.click('#inbox-open');await page.click('#previous-folder');
+   assert.match(await page.innerText('#folder'),/Sunset Clause/);
+   await page.click('#next-folder');assert.equal(await page.locator('#files .missing').count(),3);
+   await page.click('#inbox-close');
    if(name==='offline'){assert(page.url().endsWith('/dist/BLOAT-OPS-standalone.html'));assert(!requests.some(u=>/^https?:/.test(u)));}
    await page.screenshot({path:path.join(root,'test-results',`${name}-menu.png`)});
    // Exercise the default postprocess and target reallocation before switching to reduced effects.
@@ -80,10 +86,11 @@ const root=path.resolve(__dirname,'..'),fixture=JSON.parse(fs.readFileSync(path.
    // Select each operation from the actual browser UI and check the
    // offline suspend/restore path including replay history and pointer capture.
    await page.evaluate(()=>bloat.brief());
-   for(const i of [1,2,3]){
+   for(const i of [1,2,3,4,5,6]){
      console.log('TEST',name,'operation',i+1);
      await page.locator('.operation').nth(i).click();
      await page.waitForFunction(i=>bloat.ready&&bloat.map.index===i,i,{timeout:60000});
+     assert.equal(await page.evaluate(()=>bloat.preparation.mode),'worker');
      await page.click('#start');
      await page.waitForFunction(()=>bloat.sim.tick>=5&&document.pointerLockElement);
      assert.equal(await page.evaluate(()=>bloat.sim.stats.shots),0);
@@ -104,10 +111,30 @@ const root=path.resolve(__dirname,'..'),fixture=JSON.parse(fs.readFileSync(path.
        assert.equal(await page.evaluate(()=>bloat.checkpoint.digest),digest);
        await page.keyboard.press('Escape');await page.waitForFunction(()=>bloat.screen==='pause');
      }
+     if(i===4){
+       await page.click('#pause-inbox');
+       assert.match(await page.innerText('#folder'),/Return to Sender/);
+       await page.keyboard.press('Escape');await page.waitForFunction(()=>bloat.screen==='pause');
+     }
      await page.click('#quit');
    }
+   const fallback=await page.evaluate(async()=>{
+     const {preparation:jobs,map}=bloat;
+     const worker=await jobs.run(map,()=>{});
+     jobs.release();
+     const real=window.Worker;
+     let local;
+     try{
+       window.Worker=undefined;
+       local=await jobs.run(map,()=>{});
+     }finally{window.Worker=real;}
+     const equal=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+     return {mode:jobs.mode,atlas:equal(local.bake.atlas,worker.bake.atlas),
+       pcm:worker.pcm.every((a,i)=>equal(a,local.pcm[i])),faces:worker.bake.faces.length===local.bake.faces.length};
+   });
+   assert.deepEqual(fallback,{mode:'local',atlas:true,pcm:true,faces:true});
    assert.deepEqual(errors,[],`${name} console/resources`);assert(!requests.some(u=>/^https?:/.test(u)&&!u.startsWith(`http://127.0.0.1:${server.address().port}/`)),'No external runtime requests');
-   report.push({mode:name,browser:await browser.version(),loadMs,requests:requests.length,consoleErrors:errors,replayDigest:replay.digest,performance:perf});console.log('PASS',name,JSON.stringify(report.at(-1)));await page.close();
+   report.push({mode:name,fallback,browser:await browser.version(),loadMs,requests:requests.length,consoleErrors:errors,replayDigest:replay.digest,performance:perf});console.log('PASS',name,JSON.stringify(report.at(-1)));await page.close();
  }
  fs.writeFileSync(path.join(root,'test-results/browser.json'),JSON.stringify(report,null,2)+'\n');
 }finally{if(browser)await browser.close();if(server)await new Promise(resolve=>server.close(resolve));}})().catch(e=>{console.error(e);process.exitCode=1;});

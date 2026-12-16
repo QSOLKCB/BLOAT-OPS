@@ -22,6 +22,7 @@ export class Simulation {
     this.interactTicks=0;this.interactId='';this.enemies=[];this.projectiles=[];this.events=[];
     this.stats={shots:0,hits:0,kills:0,damageTaken:0,stuns:0,activations:0};this.lastAbility=false;this.lastFireHeld=false;this.lastAltHeld=false;this.lastMode=false;
     this.player=this.actor(map.spawn,240);Object.assign(this.player,{id:0,health:125,maxHealth:125,angles:[0,0,0],ammo:[120,0,0],hasRifle:false,rifleAuto:true,weapon:0,nextFire:0,nextGrenade:0,lastAlt:false,lastFire:-100,lastWeapon:0,unlocked:false,charge:0,abilityUntil:0,abilityReady:0,aiming:false});
+    if(map.op.deck)this.shift={collected:0,parcel:-1,pass:false,mark:null,next:0};
     this.drives=0;this.upload=0;this.relays=map.relay.map(()=>false);
     this.supplies=map.pickups.map((origin,id)=>({id,origin:origin.slice(),used:false}));
     this.spawnEncounter(0);
@@ -80,7 +81,7 @@ export class Simulation {
   }
   snapshot() {
     const actor=a=>({id:a.id,origin:a.origin,velocity:a.velocity,angles:a.angles,health:a.health,dead:a.dead,onGround:a.onGround,jumpHeld:a.jumpHeld,waterLevel:a.waterLevel,waterType:a.waterType});
-    return {...(this.map.index?{operation:this.map.index,drives:this.drives,upload:this.upload}:{}),version:SNAPSHOT_VERSION,seed:this.seed,rng:this.rng.state,tick:this.tick,nextId:this.nextId,status:this.status,stage:this.stage,relays:this.relays,wave:this.wave,waveAt:this.waveAt,interactTicks:this.interactTicks,interactId:this.interactId,lastAbility:this.lastAbility,lastFireHeld:this.lastFireHeld,lastAltHeld:this.lastAltHeld,lastMode:this.lastMode,
+    return {...(this.shift?{shift:{...this.shift}}:{}),...(this.map.index?{operation:this.map.index,drives:this.drives,upload:this.upload}:{}),version:SNAPSHOT_VERSION,seed:this.seed,rng:this.rng.state,tick:this.tick,nextId:this.nextId,status:this.status,stage:this.stage,relays:this.relays,wave:this.wave,waveAt:this.waveAt,interactTicks:this.interactTicks,interactId:this.interactId,lastAbility:this.lastAbility,lastFireHeld:this.lastFireHeld,lastAltHeld:this.lastAltHeld,lastMode:this.lastMode,
       player:{...actor(this.player),ammo:this.player.ammo,hasRifle:this.player.hasRifle,rifleAuto:this.player.rifleAuto,nextGrenade:this.player.nextGrenade,lastAlt:this.player.lastAlt,weapon:this.player.weapon,nextFire:this.player.nextFire,lastFire:this.player.lastFire,lastWeapon:this.player.lastWeapon,unlocked:this.player.unlocked,charge:this.player.charge,abilityUntil:this.player.abilityUntil,abilityReady:this.player.abilityReady,aiming:this.player.aiming},
       enemies:this.enemies.map(e=>({...actor(e),kind:e.kind,phase2:e.phase2,state:e.state,awake:e.awake,windup:e.windup,nextAttack:e.nextAttack,stunUntil:e.stunUntil,immuneUntil:e.immuneUntil,nextPath:e.nextPath,path:e.path,pathIndex:e.pathIndex,heardShot:e.heardShot,deathTick:e.deathTick,lastDamage:e.lastDamage})),
       projectiles:this.projectiles.map(p=>({...p,prevOrigin:undefined})),supplies:this.supplies.map(s=>s.used),stats:this.stats};
@@ -92,6 +93,10 @@ export class Simulation {
     if(!snap||snap.version!==SNAPSHOT_VERSION) throw new Error('Unsupported snapshot version '+snap?.version);
     if((snap.operation??0)!==map.index)throw Error('Checkpoint belongs to another operation');
     const g=new Simulation(map,nav,snap.seed),copy=v=>Array.isArray(v)?v.slice():v;
+    if(map.op.deck){
+      if(!snap.shift)throw Error('Missing shift state');
+      g.shift={...snap.shift,mark:snap.shift.mark&&{...snap.shift.mark,origin:snap.shift.mark.origin.slice()}};
+    }
     if(map.index){g.drives=snap.drives;g.upload=snap.upload;}
     g.rng.state=snap.rng>>>0;
     for(const k of ['tick','nextId','status','stage','wave','waveAt','interactTicks','interactId','lastAbility','lastFireHeld','lastAltHeld','lastMode'])g[k]=snap[k];

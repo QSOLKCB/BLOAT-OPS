@@ -26,6 +26,9 @@ export function radar(c,g,target,w,h,margin,expanded,pad){
     for(const s of g.supplies)if(!s.used)mark(s.origin,3,'#83fa99');
     if(!g.player.hasRifle)mark(rifle,4,'#fdc366');
   }
+  if(g.map.cargo&&g.stage===3)g.map.cargo.forEach((o,i)=>{if(!(g.shift.collected&(1<<i)))mark(o,expanded?6:3,op.accent);});
+  if(g.map.pads&&g.stage===5)for(const o of g.map.pads)mark(o,expanded?6:3,op.accent);
+  if(g.shift?.mark)mark(g.shift.mark.origin,expanded?7:3,'#ff4d35');
   for(const gate of g.world.movers)if(gate.solid){
     const [x,y]=pos(gate.origin);c.fillStyle='#ff6348';c.fillRect(x-1.5,y-88*sy,3,176*sy);
   }

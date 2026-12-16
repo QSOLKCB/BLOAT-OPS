@@ -1,17 +1,21 @@
 // Two phase-aligned 32-step loops per scene, synthesized locally. Both play
 // on the audio clock so a slow render frame never queues a burst of notes.
+export const SCORE_RATE=44100;
 const patterns=[
   [0,0,12,0,3,0,7,3,0,0,12,0,10,7,3,-2],
   [0,7,12,15,14,7,10,5,0,3,7,10,12,3,7,5],
   [0,0,3,0,6,0,3,0,0,0,3,7,6,0,10,7],
   [0,12,7,3,0,10,5,2,0,12,7,3,-2,10,5,2],
+  [0,3,7,12,7,3,0,10,0,3,7,12,15,12,10,7],
+  [12,0,7,3,10,5,7,2,12,0,7,3,10,5,2,-2],
+  [0,0,10,12,0,3,6,7,0,12,10,7,6,3,0,-2],
 ];
 export function sequence(index,rate){
-  const n=Math.round(rate*15/[108,100,132,116][index]);
+  const n=Math.round(rate*15/[108,100,132,116,124,96,140][index]);
   const base=new Float32Array(32*n),rush=new Float32Array(base.length);
   let seed=24;
   for(let k=0;k<32;k++){
-    const f=[55,49,46.25,61.74][index]*2**((patterns[index][k%16]+(k>23?-5:0))/12);
+    const f=[55,49,46.25,61.74,51.91,43.65,58.27][index]*2**((patterns[index][k%16]+(k>23?-5:0))/12);
     for(let i=0;i<n;i++){
       const j=k*n+i,t=i/rate,q=i/n,p=2*Math.PI*t*f;
       const env=Math.min(1,t*150)*(1-q)**2;
@@ -27,13 +31,13 @@ export function sequence(index,rate){
 }
 
 export class Score {
-  start(ctx,master,index){
+  start(ctx,master,index,pcm){
     this.stop();
     if(!ctx)return;
     if(this.index!==index||this.ctx!==ctx){
       this.index=index;this.ctx=ctx;
-      this.buffers=sequence(index,ctx.sampleRate).map(samples=>{
-        const buffer=ctx.createBuffer(1,samples.length,ctx.sampleRate);
+      this.buffers=pcm.map(samples=>{
+        const buffer=ctx.createBuffer(1,samples.length,SCORE_RATE);
         buffer.copyToChannel(samples,0);
         return buffer;
       });

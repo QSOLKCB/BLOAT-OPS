@@ -68,7 +68,7 @@ The shell saves a session checkpoint (state, digest and the inputs that led ther
 
 ## Campaign state
 
-Operation 001 retains its v3 snapshot shape and its existing replay level ID. Operations 002–004 include the operation index, audit-drive bit mask and upload tick counter in snapshots. Replay IDs incorporate the new layouts, rosters, mission locations, drive positions, wave counts and boss encounter index. Presentation data such as light colours stays outside gameplay identity. The optional replay operation field selects a candidate scene. The level digest and input validator still determine acceptance.
+Operation 001 retains its v3 snapshot shape and its existing replay level ID. Operations 002–007 include the operation index, audit-drive bit mask and upload tick counter in snapshots. Replay IDs incorporate the new layouts, rosters, mission locations, drive positions, wave counts and boss encounter index. Presentation data such as light colours stays outside gameplay identity. The optional replay operation field selects a candidate scene. The level digest and input validator still determine acceptance.
 
 Suspend stores a bounded replay in `bloat-ops.suspend.1`. Continue re-simulates valid commands, rejects terminal runs and requires a matching digest. Only the reconstructed simulation supplies the session checkpoint. FNV digests check reproducibility, without claiming tamper resistance. Best times and three-bit medal masks live separately in `bloat-ops.career.1`. Replay playback does not award medals.
 

@@ -1,4 +1,5 @@
 // Development-only autoplayer. Produces inputs; never changes gameplay state.
+import {shiftTarget} from '../src/game/shift.js';
 import {buildLevel} from '../src/game/level.js';
 import {Simulation} from '../src/game/simulation.js';import {NavMesh} from '../src/engine/nav.js';import {v3,angleVectors,vecToAngles} from '../src/engine/math.js';
 export function play(index,log=false){
@@ -10,6 +11,7 @@ for(let tick=0;tick<15000&&g.status==='playing';tick++){
  enemy=visible[0]||g.enemies.filter(e=>!e.dead).sort((a,b)=>v3.dist2(a.origin,p.origin)-v3.dist2(b.origin,p.origin))[0];
  if(!p.hasRifle)target=RIFLE_PICKUP;
  else if(enemy)target=enemy.origin;
+ else if(shiftTarget(g))target=shiftTarget(g);
  else if(g.stage===1)target=p.hasRifle?POWERUP:RIFLE_PICKUP;
  else if(g.stage===3)target=RELAYS[g.relays.indexOf(false)];
  else if(g.stage===4&&index===3&&g.driveCount<2)target=map.drives.find((_,i)=>!(g.drives&(1<<i)));
@@ -24,7 +26,7 @@ for(let tick=0;tick<15000&&g.status==='playing';tick++){
  const see=enemy&&g.world.lineClear(g.eye(p),g.eye(enemy)),distance=enemy?v3.dist(p.origin,enemy.origin):0;
  let angles=vecToAngles(v3.sub(see?g.eye(enemy):v3.add(dest,[0,0,22]),g.eye(p)));angles=angles.map(v=>Math.round(v*100)/100);
  if(see&&distance<300){const sign=Math.floor(g.tick/120)%2?1:-1;const side=angleVectors(angles).right;direction=v3.scale(side,sign);if(distance<140)direction=v3.norm(v3.add(direction,v3.scale(angleVectors(angles).forward,-1)));}
- if(!enemy&&v3.dist(p.origin,target)<(map.drives.includes(target)?42:g.stage===3||g.stage===4?14:62))direction=[0,0,0];
+ if(!enemy&&v3.dist(p.origin,target)<(map.drives.includes(target)||map.cargo?.includes(target)?42:g.stage===3||g.stage===4?14:62))direction=[0,0,0];
  const {forward,right}=angleVectors(angles);
  // Use the rifle while it has ammunition; otherwise fall back to semi-auto pistol presses.
  const rifle=p.hasRifle&&p.ammo[1]>0;

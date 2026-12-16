@@ -2,6 +2,7 @@ import {v3} from './engine/math.js';
 import {WEAPONS} from './game/weapons.js';
 import {ENEMIES} from './game/enemies.js';
 import {goal,OBJECTIVES,objectiveTarget,interactTarget} from './game/objectives.js';
+import {activePad,PAD_TICKS,carrying} from './game/shift.js';
 import {waypoint} from './operator.js';
 import {radar} from './radar.js';
 const PAPER='#e9e4db';
@@ -83,9 +84,25 @@ export class HUD {
     text(a.padUsed?'STICKS MOVE / AIM  /  RT FIRE  /  RB 40mm  /  B MODE  /  X INTERACT  /  LB SHITPOSTER':'WASD MOVE  /  LMB FIRE  /  RMB 40mm / B MODE  /  E INTERACT',margin,h-15,w<800?8:9,'#c3bfb1');text(Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')+'  |  '+g.stats.kills+' REMOVED',w-margin,h-15,10,AMBER,'right');
     const interact=interactTarget(g);
     if(interact&&g.world.lineClear(g.eye(p),interact.origin)){const key='['+(a.padUsed?'X':'E')+']';
-      const action=interact.kind==='core'?'SHUT DOWN BLOAT CORE':'ISOLATE RELAY';
+      const action=interact.kind==='core'?'SHUT DOWN BLOAT CORE':g.map.cargo?'DELIVER PARCEL':'ISOLATE RELAY';
       const hint=a.settings.tap&&g.interactTicks?action+'  /  '+key+' CANCEL':(a.settings.tap?'TAP ':'HOLD ')+key+' TO '+action;
       text(hint,cx,cy+75,12,AMBER,'center');c.fillStyle='#121818';c.fillRect(cx-90,cy+86,180,5);c.fillStyle=AMBER;c.fillRect(cx-90,cy+86,180*g.interactTicks/120,5);}
+    else if(g.shift?.mark){
+      const m=g.shift.mark,inside=Math.hypot(p.origin[0]-m.origin[0],p.origin[1]-m.origin[1])<112;
+      const message=inside?'LEAVE THE RED ZONE':'CLEAR OF IMPACT';
+      c.fillStyle='#140e17e6';c.fillRect(cx-113,cy+62,226,28);
+      text(message+'  /  '+((m.until-g.tick)/60).toFixed(1)+'s',cx,cy+80,12,inside?'#ff836d':'#9aeab4','center');
+    }
+    else if(activePad(g)){
+      const o=activePad(g);
+      const near=Math.hypot(p.origin[0]-o[0],p.origin[1]-o[1])<105&&g.world.lineClear(g.eye(p),o);
+      text(near?'HOLD POSITION':'ENTER THE BLUE RING',cx,cy+78,12,AMBER,'center');
+      c.fillStyle='#111e25';c.fillRect(cx-90,cy+86,180,6);c.fillStyle=AMBER;
+      c.fillRect(cx-90,cy+86,180*(g.upload%PAD_TICKS)/PAD_TICKS,6);
+    }
+    else if(g.stage===3&&g.map.cargo&&!g.relays.every(Boolean)){
+      text(carrying(g)?'CARRYING PARCEL / FIND AN UNUSED RELAY':'WALK OVER A GREEN PARCEL',cx,cy+76,12,AMBER,'center');
+    }
     else if(g.stage===5&&g.map.index===1&&g.upload<360){
       const inRange=Math.hypot(p.origin[0]-g.map.core[0],p.origin[1]-g.map.core[1])<=242;
       const hint=!inRange?'ENTER THE BLUE RING':!g.world.lineClear(g.eye(p),g.map.core)?'GET THE CORE IN SIGHT':'UPLOADING';

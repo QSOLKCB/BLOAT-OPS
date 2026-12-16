@@ -2,6 +2,9 @@ import { v3, vecToAngles } from '../engine/math.js';
 import { playerMove } from '../engine/pmove.js';
 import { MAX_PROJECTILES } from './weapons.js';
 export const ENEMIES = Object.freeze({
+  postmaster: {name:'POSTMASTER GENERAL',health:1440,speed:112,range:810,damage:10,windup:40,interval:78,model:'manager',scale:1.38,tint:[.49,1,.09,.42],stun:84,boss:true,volley:5,spread:38,phase2:{interval:49,volley:7,spread:48}},
+  archivist: {name:'THE ARCHIVIST',health:1670,speed:142,range:640,damage:10,windup:35,interval:72,model:'harvester',scale:1.34,tint:[.18,.42,1,.51],stun:72,boss:true,volley:3,spread:14,phase2:{interval:46,volley:7,spread:31}},
+  liquidator: {name:'THE LIQUIDATOR',health:2010,speed:144,range:870,damage:12,windup:38,interval:76,model:'manager',scale:1.44,tint:[1,.08,.36,.42],stun:66,boss:true,volley:5,spread:25,phase2:{interval:48,volley:9,spread:42}},
   harvester: {name:'TELEMETRY HARVESTER',health:72,speed:190,range:420,damage:8,windup:30,interval:95,model:'harvester'},
   manager: {name:'MIDDLEWARE MANAGER',health:180,speed:105,range:650,damage:16,windup:50,interval:125,model:'manager'},
   auditor: {name:'COMPLIANCE AUDITOR',health:105,speed:145,range:485,damage:6,windup:38,interval:108,model:'harvester',tint:[.12,1,.76,.56]},

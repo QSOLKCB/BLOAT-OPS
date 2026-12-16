@@ -1,3 +1,4 @@
+import {SHIFT} from './shift.js';
 // Authoring coordinates within each sector are [distance from entry, lateral offset].
 // The portal offsets, cover, encounter locations and routes are specific to each site.
 export const OPERATIONS = [
@@ -30,6 +31,7 @@ export const OPERATIONS = [
     cover:[[[420,150,160,170,160]],[[440,240,175,190,205],[780,-60,290,320,162],[1110,-340,140,190,102],[1210,285,155,125,89]],
       [[465,210,180,238,240],[750,-235,176,220,210],[1100,215,176,216,210],[1310,-180,142,140,85],[855,10,90,90,54]],
       [[435,200,170,180,145],[490,-380,157,156,170],[925,0,215,305,228],[1220,-365,135,192,125],[1250,398,140,160,95],[1710,430,120,110,155]],[]]},
+  ...SHIFT,
 ];
 export function site(index){
   const op=OPERATIONS[index];
@@ -47,14 +49,18 @@ export function site(index){
     ['MHHA','HHAMH','AHMHM'],['HAMM','MAHM','MMHHAH'],['B','B','B'],['HH','AH','AHM']
   ];
   const kinds={H:'harvester',M:'manager',A:'auditor',B:op.boss};
-  const encounters=roster.map((variants,i)=>{
-    const room=rooms[i],l=op.lengths[room], w=op.widths[room]-90;
+  const deck=op.deck||roster.map(row=>row[index-1]);
+  const encounters=deck.map((line,i)=>{
+    if(!line)return [];
+    const room=i===10?2:rooms[i],l=op.lengths[room], w=op.widths[room]-90;
     const positions=[[170,-245],[l-190,180],[l-220,-155],[170,275],[l*.56,w],[l*.44,-w]];
-    return [...variants[index-1]].map((kind,j)=>{
+    return [...line].map((kind,j)=>{
       const [x,y]=kind==='B'?[215,0]:positions[(j+i*2)%positions.length];
       return [kinds[kind],zones[room].from+Math.round(x),y];
     });
   });
-  return {index,op,zones,spawn:[170,0,25],rifle:at(0,450,0),power:at(1,op.lengths[1]-225,-40,40),
+  const cargo=op.cargo?.map(([x,y])=>at(2,x,y,30));
+  const pads=op.pads?.map(([x,y])=>at(3,x,y));
+  return {index,op,zones,cargo,pads,spawn:[170,0,25],rifle:at(0,450,0),power:at(1,op.lengths[1]-225,-40,40),
     relay,core,extract:at(4,op.lengths[4]-145,0),pickups,drives,encounters,bossIndex:8};
 }
