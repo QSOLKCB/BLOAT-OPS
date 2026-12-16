@@ -1,4 +1,5 @@
 // Original QSOL-IMC mission. All coordinates use QwakeTF's Z-up convention.
+import { OPERATIONS, site } from './operations.js';
 import { World, boxBrush, MASK_PLAYER } from '../engine/world.js';
 import { PL_MINS, PL_MAXS } from '../engine/defs.js';
 
@@ -32,11 +33,16 @@ export const ENCOUNTERS = [
   [['harvester', 2600, -330], ['harvester', 2600, 330]],
 ];
 
-export function buildLevel() {
+export function buildLevel(index=0) {
+  if(!Number.isInteger(index)||!OPERATIONS[index])throw Error('Unknown operation');
+  const data=index?site(index):{index,op:OPERATIONS[0],zones:ZONES,spawn:SPAWN,rifle:RIFLE_PICKUP,power:POWERUP,
+    relay:RELAYS,core:CORE,extract:EXTRACT,pickups:SUPPLIES,drives:[],encounters:ENCOUNTERS,bossIndex:7};
+  const {zones,op}=data;
+  const gates=[];
   const world = new World(), lights = [], signs = [];
   const box = (a, b, t = 'concrete', opts = {}) => world.add(boxBrush(a, b, t, undefined, opts));
   const light = (p, color = [1, .66, .3], radius = 420, intensity = .85) => lights.push({ origin: p, color, radius, intensity });
-  for (const [index,z] of ZONES.entries()) {
+  for (const [index,z] of zones.entries()) {
     const {from:a,to:b,half:w,height:h} = z;
     box([a,-w,-24],[b,w,0], 'floor');
     box([a,-w-24,0],[b,-w,h], 'wall'); box([a,w,0],[b,w+24,h], 'wall');
@@ -44,22 +50,39 @@ export function buildLevel() {
     // Seal the union of adjoining room widths/heights, including the exposed
     // shoulders when a room narrows. Only the central 176-unit portal is open.
     if (index) {
-      const span=Math.max(w,ZONES[index-1].half),top=Math.max(h,ZONES[index-1].height);
-      box([a-12,-span,0],[a+12,-88,top]); box([a-12,88,0],[a+12,span,top]); box([a-12,-88,160],[a+12,88,top],'steel');
+      const span=Math.max(w,zones[index-1].half),top=Math.max(h,zones[index-1].height);
+      const y=op.doors?.[index-1]??0;
+      box([a-12,-span,0],[a+12,y-88,top]); box([a-12,y+88,0],[a+12,span,top]); box([a-12,y-88,160],[a+12,y+88,top],'steel');
+      if(index>1)gates.push({origin:[a,y,0],brushes:[boxBrush([-10,-88,0],[10,88,160],'steel')],solid:true});
     }
     for (let x=a+130; x<b-60; x+=260) {
       for (const side of [-1,1]) {
         const y=side*(w-8);
         box([x-8,y-8,0],[x+8,y+8,h],'steel');
         box([x-35,y-12,h-35],[x+35,y+12,h-27],'lamp_fbr');
-        light([x,side*(w-45),h-55]);
+        light([x,side*(w-45),h-55],side===1?op.rgb:[.48,.74,1],485,1.24);
       }
       box([x-6,-w,h-16],[x+6,w,h],'steel');
     }
     // A continuous amber centre stripe keeps the route readable.
-    box([a+25,-3,.1],[b-25,3,.5],'amber_fbr');
+    if(!data.index)box([a+25,-3,.1],[b-25,3,.5],'amber_fbr');
+    for(let x=a+170;x<b;x+=375)light([x,0,h-72],[.7,.82,1],485,.82);
     signs.push({origin:[a+110,w-3,100],yaw:0,title:z.name,sub:'BLOAT / AUTHORIZED PERSONNEL ONLY'});
   }
+  if(index){
+    box([-24,-500,0],[0,500,300]);
+    const end=zones.at(-1).to;
+    box([end,-500,0],[end+24,500,300]);
+    for(const [i,list] of op.cover.entries())for(const [dx,y,w,d,h] of list){
+      const x=zones[i].from+dx;
+      box([x-w/2,y-d/2,0],[x+w/2,y+d/2,h],i===2?'server':'steel');
+    }
+    for(const [x,y] of [...data.relay,data.core])box([x-25,y-22,0],[x+25,y+22,35],'steel');
+    const [x,y]=data.core;
+    box([x+50,y-77,0],[x+160,y+77,242],'server');
+    light([x-40,y,134],op.rgb,480,1.4);
+    signs.push({origin:[x,-zones[3].half+4,130],title:op.slogan,sub:'BLOAT / TERMS AND CONDITIONS APPLY'});
+  }else{
   box([-24,-324,0],[0,324,260]); box([4120,-324,0],[4144,324,260]);
   // Workbenches and service crates in the abandoned bay.
   for(const x of [300,470]) { box([x,-282,0],[x+100,-220,58],'steel'); box([x+20,-270,58],[x+65,-247,100],'terminal_fbr'); }
@@ -83,10 +106,11 @@ export function buildLevel() {
   light([3160,0,160],[1,.35,.12],500,1.1);
   signs.push({origin:[3230,-590,150],yaw:0,title:'ONE TEXT FILE. 47 MICROSERVICES.',sub:'COMPLEXITY IS OUR BUSINESS MODEL.'});
   signs.push({origin:[4020,290,100],yaw:0,title:'DEPENDENCIES TERMINATED',sub:'EXTRACTION / NO ACCOUNT REQUIRED'});
+  }
   world.finalize();
-  const map = { world, lights, signs, ambient:[.19,.20,.22], gates:[1550,2350,3500].map(x=>({origin:[x,0,0],brushes:[boxBrush([-10,-88,0],[10,88,160],'steel')],solid:true})), spawn:SPAWN, zones:ZONES };
+  const map = { ...data, world, lights, signs, ambient:[.31,.35,.42], gates };
   // Level definitions are checked in Node as well as at startup.
-  for(const p of [SPAWN,RIFLE_PICKUP,...SUPPLIES,...ENCOUNTERS.flat().map(e=>[e[1],e[2],25])]) {
+  for(const p of [data.spawn,data.rifle,data.power,...data.pickups,...data.drives,...data.encounters.flat().map(e=>[e[1],e[2],25])]) {
     if(world.trace(p,p,PL_MINS,PL_MAXS,MASK_PLAYER).startsolid) throw new Error('Invalid spawn: '+p);
   }
   return map;

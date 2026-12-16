@@ -15,13 +15,13 @@ export function deadzone(value, zone = 0.16) {
 // W3C "standard" layout indices.
 export const PAD = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, BACK: 8, START: 9, L3: 10, R3: 11, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
 // Held buttons and the command field each drives while held.
-export const PAD_HOLD = { fire: PAD.RT, aim: PAD.LT, secondary: PAD.RB, jump: PAD.A, interact: PAD.X, sprint: PAD.L3 };
+export const PAD_HOLD = { fire: PAD.RT, aim: PAD.LT, secondary: PAD.RB, jump: PAD.A, interact: PAD.X, sprint: PAD.L3, map: PAD.BACK };
 // Edge-triggered actions: fire once per press.
 export const PAD_PRESS = { fire: PAD.RT, secondary: PAD.RB, ability: PAD.LB, weapon: PAD.Y, mode: PAD.B, pause: PAD.START };
 export const PAD_HELP = [
   ['Left stick', 'Move (L3 click: sprint)'], ['Right stick', 'Aim'], ['RT', 'Fire'], ['LT', 'Precision aim'],
   ['RB', 'Rifle 40mm grenade'], ['LB', 'SHITPOSTER MODE'], ['A', 'Jump'], ['X (hold)', 'Interact'],
-  ['Y', 'Switch weapon'], ['B', 'Rifle fire mode'], ['Start', 'Pause / resume'],
+  ['Y', 'Switch weapon'], ['B', 'Rifle fire mode'], ['Start', 'Pause / resume'], ['View (hold)', 'Sector plan'],
 ];
 
 export const standardPads = () => {
