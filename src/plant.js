@@ -56,11 +56,13 @@ export function buildPlant(r,map,tex,block){
       const y=door+side*202;
       fans.push([x,y,94]);
       for(const d of [-1,1]){
-        block(x-1,y+d*85,104,3,6,208,'black');
+        block(x-1,y+d*85,84,3,6,168,'black');
         block(x-2.7,y+d*85,86,1,2,112,'trim');
       }
-      block(x-1,y,193,3,168,22,'black');
-      for(let k=0;k<14;k++)block(x-3,y-77+12*k,193,1,8,10,k%4?'alloy':'trim');
+      // Keep the lamps outside the central 308-unit sector sign.
+      const rail=y+side*18;
+      block(x-1,rail,193,3,120,22,'black');
+      for(let k=0;k<10;k++)block(x-3,rail-54+12*k,193,1,8,10,k%3?'alloy':'trim');
     }
   }
   return {frame,rotor,fans};

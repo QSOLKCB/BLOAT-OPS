@@ -37,7 +37,7 @@ export class HUD {
     const expanded=a.keys.has('Tab')||a.padState?.held?.map;
     if(w>865&&!expanded)radar(c,g,target,w,h,margin,false,a.padUsed);
     if(!expanded&&next!==target){
-      const xy=a.project(v3.add(next,[0,0,87]));
+      const xy=a.project(v3.add(next,[0,0,115]));
       if(xy&&xy[1]>margin+85&&xy[1]<h-148)text('⌄',xy[0],xy[1],28,AMBER,'center');
     }else if(!expanded&&g.stage!==0&&g.stage!==2&&g.stage!==6){
       const xy=a.project(v3.add(target,[0,0,52]));
@@ -94,7 +94,14 @@ export class HUD {
     }
     else if(g.tick<360&&!p.hasRifle&&!(a.toast?.until>t))text(g.map.index?'COLLECT THE REMOVER IN THE ENTRY BAY':'MOVE THROUGH THE BAY. ONE PRESS PER SHOT.',cx,h-145,12,PAPER,'center');
     if(a.toast&&a.toast.until>t){const str=a.toast.text;c.fillStyle='rgba(10,13,14,.85)';const tw=Math.min(w-40,str.length*7+38);c.fillRect(cx-tw/2,h-190,tw,35);text(str,cx,h-168,w<900?9:11,AMBER,'center');}
-    if(!p.hasRifle&&(g.map.index||g.stage>=1)&&g.world.lineClear(a.eye,RIFLE_PICKUP)){const xy=a.project(v3.add(RIFLE_PICKUP,[0,0,42]));if(xy)text('DEPENDENCY REMOVER / PICK UP',xy[0],xy[1],11,AMBER,'center');}
+    if(!p.hasRifle&&(g.map.index||g.stage>=1)&&g.world.lineClear(a.eye,RIFLE_PICKUP)){
+      const xy=a.project(RIFLE_PICKUP);
+      if(xy&&xy[1]>margin+70&&xy[1]<h-175){
+        const x=Math.max(106,Math.min(w-106,xy[0])),y=xy[1]+23;
+        c.fillStyle='#04101de0';c.fillRect(x-102,y-14,204,21);
+        text('DEPENDENCY REMOVER / PICK UP',x,y,11,AMBER,'center');
+      }
+    }
     // Labels are projected above real actors and occluded by world geometry.
     const labels=[];
     const enemies=g.enemies.filter(e=>!e.dead&&v3.dist(p.origin,e.origin)<=800)
