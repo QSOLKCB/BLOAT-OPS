@@ -62,7 +62,13 @@ const root=path.resolve(__dirname,'..'),fixture=JSON.parse(fs.readFileSync(path.
    shots=await page.evaluate(()=>bloat.sim.stats.shots);for(let i=0;i<4;i++)await page.mouse.click(720,450);await page.waitForFunction(n=>bloat.sim.stats.shots===n,shots+4);
    await page.evaluate(()=>{bloat.angles=[0,0,0];});await page.waitForTimeout(50);
    await page.screenshot({path:path.join(root,'test-results',`${name}-pistol.png`),timeout:60000});
-   const reserve=await page.evaluate(()=>bloat.sim.player.ammo);
+   // Isolate consumption from the eight-round kill reward. During a slow
+   // capture an approaching Harvester can otherwise walk into the bolt.
+   const reserve=await page.evaluate(()=>{
+     const g=bloat.sim;
+     g.enemies=[];
+     return g.player.ammo;
+   });
    await page.keyboard.press('3');
    await page.waitForFunction(()=>bloat.sim.player.weapon===2);
    await page.screenshot({path:path.join(root,'test-results',name+'-crossbow.png'),timeout:60000});
@@ -74,7 +80,7 @@ const root=path.resolve(__dirname,'..'),fixture=JSON.parse(fs.readFileSync(path.
    await page.mouse.wheel(0,100);
    await page.waitForFunction(()=>bloat.sim.player.weapon===0);
    // Arrange only the pickup boundary; the simulation grants ownership itself.
-   await page.evaluate(()=>{const g=bloat.sim;g.enemies=[];g.stage=1;g.player.origin=[1180,0,25];g.player.velocity=[0,0,0];});await page.waitForFunction(()=>bloat.sim.player.hasRifle);assert.equal(await page.evaluate(()=>bloat.sim.player.weapon),1);
+   await page.evaluate(()=>{const g=bloat.sim;g.stage=1;g.player.origin=[1180,0,25];g.player.velocity=[0,0,0];});await page.waitForFunction(()=>bloat.sim.player.hasRifle);assert.equal(await page.evaluate(()=>bloat.sim.player.weapon),1);
    shots=await page.evaluate(()=>bloat.sim.stats.shots);await page.mouse.down();await page.waitForFunction(n=>bloat.sim.stats.shots>=n+2,shots);await page.mouse.up();assert(await page.evaluate(()=>bloat.sim.stats.shots)>=shots+2);
    await page.keyboard.press('b');await page.waitForFunction(()=>!bloat.sim.player.rifleAuto);shots=await page.evaluate(()=>bloat.sim.stats.shots);await page.mouse.down();await page.waitForFunction(n=>bloat.sim.stats.shots>n,shots);await page.waitForTimeout(250);await page.mouse.up();assert.equal(await page.evaluate(()=>bloat.sim.stats.shots),shots+1);
    const grenades=await page.evaluate(()=>bloat.sim.player.ammo[2]);await page.mouse.down({button:'right'});await page.waitForFunction(n=>bloat.sim.player.ammo[2]<n,grenades);await page.waitForTimeout(250);await page.mouse.up({button:'right'});assert.equal(await page.evaluate(()=>bloat.sim.player.ammo[2]),grenades-1);

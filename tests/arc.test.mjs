@@ -88,3 +88,16 @@ test('an in-flight checkpoint, recharge state and slot-3 command replay agree ti
   inputs[0].weapon=3;
   assert(!validateReplay(file,level).ok);
 });
+
+test('a FORK-3 kill still awards eight PATCH-9 rounds before the Remover pickup',()=>{
+  const g=make();
+  g.player.origin=[820,0,25];
+  g.player.ammo=[115,0,0];
+  g.enemies.length=1;
+  Object.assign(g.enemies[0],{origin:[1000,0,25],health:60});
+  g.step({weapon:ARC,firePresses:1});
+  assert.deepEqual(g.player.ammo,[115,0,0]);
+  for(let i=0;i<15&&!g.stats.kills;i++)g.step({});
+  assert.equal(g.stats.kills,1);
+  assert.deepEqual(g.player.ammo,[123,0,0]);
+});
