@@ -18,8 +18,19 @@ Choose any operation from the mission brief. Each spans five sectors and ends in
 | 002 · Cloud Eviction | Accumulate six seconds in sight of the terminal inside the reservoir ring and survive two waves | Cloud Custodian |
 | 003 · Release Train | Cross the freight yard, trip three switches in order and clear three waves | Release Conductor |
 | 004 · Golden Parachute | Find at least two audit drives to disable the boardroom core, then survive four waves | Chief Bloat Officer |
+| 005 · Return to Sender | Carry two parcels across Dispatch, one per relay | Postmaster General |
+| 006 · Cold Storage | Power three floor pads while defending the archive | The Archivist |
+| 007 · Sunset Clause | Recover the vault pass and return through a new patrol to the street | The Liquidator |
 
-### After Hours · RC2
+### Chapter II · Zero Day Shift
+
+All seven missions are playable from the briefing. Choose 005 for the new chapter. Moving sorting lines, ice formations and market displays distinguish the three new sites. Each boss can mark your position for an overhead strike. Leave the red circle or interrupt the boss before impact.
+
+**Audit Inbox** holds 18 pieces of corporate correspondence. Walk over the cyan drives in operations 002–007 and open the inbox from the briefing or pause screen. Missing entries identify their sector. An existing all-drives medal restores that folder. The collection survives a failed run when local storage is available.
+
+A reusable browser worker prepares lighting and two music layers for each uncached operation. The standalone build includes the worker and its dependencies. Browsers without workers use the same local functions. See [campaign checks and design references](docs/ZERO-DAY-SHIFT.md).
+
+### After Hours
 
 The briefing now previews each boss on the actual mission floor. Counter-rotating turbines flank the access doors. Contact shadows, rim lighting and luminous pickup markers help separate actors and supplies from the scenery. Bloom is optional.
 
@@ -27,7 +38,7 @@ The compass leads through offset doorways in both directions. Watch for incoming
 
 Controls & Settings adds **Always sprint**, **Tap to interact** and independent music and bloom switches. Each relay and wave now gets a session checkpoint.
 
-**Chase twelve medals.** Each operation tracks a clear, a special objective and an extraction with less than 75 damage taken. The first special objective is five stuns. Each later one requires finding all three audit drives in a single run. Medals accumulate across victories. Best clear times stay in this browser.
+**Chase 21 medals.** Each operation tracks a clear, a special objective and an extraction with less than 75 damage taken. The first special objective is five stuns. Each later one requires finding all three audit drives in a single run. Medals accumulate across victories. Best clear times stay in this browser.
 
 **Hold Tab or controller View** for the tactical map. Look for cyan audit drives, green supplies, red gate bars and the gold objective ring. A mint-coloured Compliance Auditor can repair a nearby ally. Watch for its green tether. SHITPOSTER MODE interrupts active enemies, including the auditors.
 

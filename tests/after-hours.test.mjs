@@ -7,7 +7,7 @@ import {Simulation} from '../src/game/simulation.js';
 import {updateProjectiles} from '../src/game/weapons.js';
 
 test('compass chooses the next actual portal in both directions',()=>{
-  for(let i=0;i<4;i++){
+  for(let i=0;i<7;i++){
     const map=buildLevel(i);
     const middle=z=>[(z.from+z.to)/2,0,25];
     for(const [k,z] of map.zones.entries()){
@@ -65,14 +65,14 @@ test('incoming direction follows the shot even if its source moved away',()=>{
   const digest=g.digest();g.events.length=0;assert.equal(g.digest(),digest);
 });
 
-test('four distinct scores have matched, finite, repeatable layers',()=>{
+test('seven distinct scores have matched, finite, repeatable layers',()=>{
   const lengths=new Set();
-  for(let i=0;i<4;i++){
+  for(let i=0;i<7;i++){
     const [a,b]=sequence(i,8000);
     assert.equal(a.length,b.length);lengths.add(a.length);
     assert(a.some(v=>v>.05)&&b.some(v=>v>.05));
     assert(a.every(v=>Math.abs(v)<=1.1)&&b.every(v=>Math.abs(v)<=1.1));
     assert.deepEqual(sequence(i,8000),[a,b]);
   }
-  assert.equal(lengths.size,4);
+  assert.equal(lengths.size,7);
 });

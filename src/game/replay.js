@@ -12,6 +12,7 @@ export function levelId(map) {
     brushes: map.world.brushes.map(b => [b.mins, b.maxs, b.contents]),
     gates: map.gates.map(g => [g.origin, g.brushes.map(b => [b.mins, b.maxs])]),
     points: [map.spawn,map.rifle,map.power,map.relay,map.core,map.extract,map.pickups], encounters: map.encounters,
+    ...(map.op.deck?{shift:1,cargo:map.cargo,pads:map.pads,returnTrip:map.op.returnTrip}:{}),
     ...(map.index?{operation:map.index,drives:map.drives,waves:map.op.waves,bossIndex:map.bossIndex}:{}),
   }));
 }

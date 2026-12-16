@@ -17,14 +17,14 @@ const scene=i=>{
   return new Simulation(map,new NavMesh(map.world,{seeds:[map.spawn]}));
 };
 
-test('four independent collision identities, lightmap budgets and navigable pickups',async()=>{
+test('seven independent collision identities, lightmap budgets and navigable pickups',async()=>{
   const ids=new Set();
-  for(let i=0;i<4;i++){
+  for(let i=0;i<7;i++){
     const run=scene(i),{map,nav}=run;
     assert.equal(goal(run),'CLEAR '+map.zones[1].name);
     ids.add(levelId(map));
     const start=nav.nearest(map.spawn);
-    for(const point of [map.rifle,map.power,...map.pickups,...map.drives,map.extract,...map.encounters.flat().map(([,x,y])=>[x,y,25])]){
+    for(const point of [map.rifle,map.power,...map.pickups,...map.drives,...(map.pads||[]),...(map.cargo||[]),map.extract,...map.encounters.flat().map(([,x,y])=>[x,y,25])]){
       const end=nav.nearest(point);
       assert.ok(nav.findPath(start,end)?.length);
       assert.ok(Math.hypot(point[0]-end.p[0],point[1]-end.p[1])<85);
@@ -32,10 +32,10 @@ test('four independent collision identities, lightmap budgets and navigable pick
     const bake=await bakeLightmaps(map.world,visibleFaces(map.world),map);
     assert.ok(bake.faces.length>500);
   }
-  assert.equal(ids.size,4);
+  assert.equal(ids.size,7);
 });
 
-for(const i of [1,2,3])test('operation '+(i+1)+' clears from inputs, then reproduces the suspended and final state',()=>{
+for(const i of [1,2,3,4,5,6])test('operation '+(i+1)+' clears from inputs, then reproduces the suspended and final state',()=>{
   const {map,nav,inputs,g}=play(i);
   assert.equal(g.status,'victory');
   assert.equal(g.wave,map.op.waves);

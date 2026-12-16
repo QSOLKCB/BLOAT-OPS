@@ -3,7 +3,9 @@ import {Renderer} from './engine/renderer.js';
 import {v3,m4,vecToAngles,angleVectors,clamp} from './engine/math.js';
 import {boxBrush} from './engine/world.js';
 import {NavMesh} from './engine/nav.js';
-import {visibleFaces,bakeLightmaps,LM_SIZE} from './engine/lightmap.js';
+import {INBOX,FILES,restoreInbox,fileDrives,countFiles,displayInbox} from './inbox.js';
+import {Preparation} from './prepare.js';
+import {LM_SIZE} from './engine/lightmap.js';
 import {fetchBuf} from './engine/formats.js';
 import {Assets} from './assets.js';
 import {interactCommand,checkpointKey} from './operator.js';
@@ -13,6 +15,7 @@ import {Effects} from './effects.js';
 import {HUD} from './hud.js';
 import {buildLevel} from './game/level.js';
 import {OPERATIONS} from './game/operations.js';
+import {drawDistrict} from './district.js';
 import {drawPlant} from './plant.js';
 import {createFinish} from './finish.js';
 import {industrial} from './industrial.js';
@@ -31,15 +34,23 @@ export class App {
   async init(){
     this.bindUI();this.renderer=new Renderer($('game'));this.audio=new Sound();this.score=new Score();this.fx=new Effects();this.hud=new HUD(this,$('hud'));
     this.finish=createFinish(this.renderer.gl);
-    this.scenes=new Map();
+    this.scenes=new Map();this.preparation=new Preparation();
     $('replay-open').disabled=true;
     this.records=records();this.suspended=null;
     try{
       this.records=records(JSON.parse(localStorage.getItem(CAREER)));
       this.suspended=JSON.parse(localStorage.getItem(SAVE));
     }catch{}
+    let stored=0;
+    try{stored=JSON.parse(localStorage.getItem(INBOX));}catch{}
+    this.files=restoreInbox(stored,this.records);
     this.operations=OPERATIONS.map((op,i)=>{
       const b=document.createElement('button');b.type='button';b.className='operation';b.disabled=true;
+      if(i===4){
+        const label=document.createElement('div');label.className='chapter';
+        label.textContent='II   /   ZERO DAY SHIFT';
+        $('operations').append(label);
+      }
       b.onclick=()=>this.selectOperation(i);
       $('operations').append(b);return b;
     });
@@ -58,11 +69,11 @@ export class App {
       this.loading('PREPARING '+op.name.toUpperCase());
       if(!this.scenes.has(index)){
         const map=buildLevel(index),nav=new NavMesh(map.world,{seeds:[map.spawn]});
-        const bake=await bakeLightmaps(map.world,visibleFaces(map.world),map,f=>this.loading('LIGHTING / '+Math.round(f*100)+'%'));
+        const {bake,pcm}=await this.preparation.run(map,f=>this.loading('LIGHTING / '+Math.round(f*100)+'%'));
         const r=this.renderer,art=industrial(r,map,this.assets);
         r.buildWorld(bake,art.tex,LM_SIZE);
         this.map=map;this.prepareModels();
-        const scene={map,nav,art,level:levelId(map),signs:this.signs,gates:art.gates,
+        const scene={map,nav,art,pcm,level:levelId(map),signs:this.signs,gates:art.gates,
           geometry:{worldGroups:r.worldGroups,waterGroups:r.waterGroups,lightmap:r.lightmap,accent:op.rgb}};
         this.scenes.set(index,scene);
       }
@@ -88,6 +99,9 @@ export class App {
       const badges=document.createElement('span');badges.textContent=[1,2,4].map(m=>marks&m?'◆':'◇').join(' ');
       b.append(badges);
     });
+    const medals=this.records.reduce((n,r)=>n+[1,2,4].filter(m=>m&r?.marks).length,0);
+    $('file-count').textContent=countFiles(this.files)+' / '+FILES.length*3;
+    $('progress').textContent='◆ '+medals+'/21';
     $('operation-title').textContent='OPERATION 00'+(k+1)+' / '+op.name.toUpperCase();
     $('brief').textContent=op.brief;
     $('target').textContent=ENEMIES[op.boss].name;
@@ -116,6 +130,7 @@ export class App {
     const g=recover(this.map,this.nav,this.level,this.suspended);
     if(!g){this.loading('SAVE REJECTED / START A NEW RUN');return;}
     this.resumedSave=this.suspended;this.sim=g;this.recording=this.suspended.inputs.slice();this.recordingTruncated=false;
+    this.files=fileDrives(this.files,g.map.index,g.drives);
     this.saveCheckpoint();this.restartCheckpoint();
   }
   loading(text){$('load-status').textContent=text;}
@@ -147,6 +162,18 @@ export class App {
     });
   }
   bindUI(){
+    const folder=i=>{
+      this.folder=1+((i-1+FILES.length)%FILES.length);
+      displayInbox(this.files,this.folder);
+    };
+    for(const id of ['inbox-open','pause-inbox'])$(id).onclick=()=>{
+      this.inboxReturn=this.screen;
+      folder(this.map.index||1);
+      this.show('inbox');
+    };
+    $('previous-folder').onclick=()=>folder(this.folder-1);
+    $('next-folder').onclick=()=>folder(this.folder+1);
+    $('inbox-close').onclick=()=>this.show(this.inboxReturn);
     $('start').onclick=()=>this.start();$('restart').onclick=()=>this.start();$('retry').onclick=()=>this.start();$('resume').onclick=()=>this.resume();
     $('result-menu').onclick=$('quit').onclick=()=>this.brief();
     $('next').onclick=()=>this.brief(this.map.index+1);
@@ -166,14 +193,14 @@ export class App {
   }
   fillSettings(){for(const k of ['sensitivity','fov','volume','padSensitivity','resolution']){$(k).value=this.settings[k];$(k+'-value').textContent=this.settings[k];}for(const k of ['reduced','shake','debug','padInvert','invert','contrast','bloom','run','tap','music'])$(k).checked=this.settings[k];$('ability-key').value=this.settings.abilityKey;}
   saveSettings(){for(const k of ['sensitivity','fov','volume','padSensitivity','resolution'])this.settings[k]=Number($(k).value);for(const k of ['reduced','shake','debug','padInvert','invert','contrast','bloom','run','tap','music'])this.settings[k]=$(k).checked;this.settings.abilityKey=$('ability-key').value;this.audio.setVolume(this.settings.volume);try{localStorage.setItem('bloat-ops.settings.v1',JSON.stringify(this.settings));}catch{}}
-  show(screen){this.screen=screen;for(const id of ['menu','pause','settings','result','credits','replay'])$(id).hidden=id!==screen;for(const id of ['checkpoint-restart','result-checkpoint'])$(id).hidden=!this.checkpoint||!!this.watch;for(const id of ['replay-export','result-export'])$(id).hidden=!!this.watch;$('interface').classList.toggle('playing',!!this.sim&&screen!=='menu');if(screen!=='playing'){this.clearInput();this.clock.reset();this.audio?.ambient(false);this.score?.stop();}}
+  show(screen){this.screen=screen;for(const id of ['menu','pause','settings','result','credits','replay','inbox'])$(id).hidden=id!==screen;for(const id of ['checkpoint-restart','result-checkpoint'])$(id).hidden=!this.checkpoint||!!this.watch;for(const id of ['replay-export','result-export'])$(id).hidden=!!this.watch;$('interface').classList.toggle('playing',!!this.sim&&screen!=='menu');if(screen!=='playing'){this.clearInput();this.clock.reset();this.audio?.ambient(false);this.score?.stop();}}
   start(seed=this.sim?.seed??0xB10A7001){if(!this.ready)return;this.resumedSave=null;this.watch=null;this.checkpoint=null;this.sim=new Simulation(this.map,this.nav,seed);this.progress=checkpointKey(this.sim);this.angles=[0,0,0];this.fx=new Effects();this.recording=[];this.recordingTruncated=false;this.toast=null;this.hitUntil=this.damageUntil=0;this.weapon=-1;this.resume();}
-  resume(){if(!this.sim||this.sim.status!=='playing')return;this.clearInput();this.clock.reset();this.show('playing');this.audio.start(this.settings.volume);this.audio.ambient(true);if(this.settings.music)this.score.start(this.audio.ctx,this.audio.master,this.map.index);this.last=performance.now();const result=$('game').requestPointerLock?.();if(result?.catch)result.catch(()=>{if(!this.padUsed)this.toast={text:'CLICK THE VIEW TO CAPTURE THE MOUSE',until:this.sim.tick/60+5};});}
+  resume(){if(!this.sim||this.sim.status!=='playing')return;this.clearInput();this.clock.reset();this.show('playing');this.audio.start(this.settings.volume);this.audio.ambient(true);if(this.settings.music)this.score.start(this.audio.ctx,this.audio.master,this.map.index,this.pcm);this.last=performance.now();const result=$('game').requestPointerLock?.();if(result?.catch)result.catch(()=>{if(!this.padUsed)this.toast={text:'CLICK THE VIEW TO CAPTURE THE MOUSE',until:this.sim.tick/60+5};});}
   pause(){if(this.screen!=='playing')return;$('suspend-info').textContent='Suspending replaces your single local save. Restart checkpoints stay in this session.';
     this.show('pause');if(document.pointerLockElement)document.exitPointerLock();}
   clearInput(){this.use={};this.pad.disarm();this.padState=null;this.keys.clear();this.buttons.clear();this.abilityPressed=false;this.modePressed=false;this.firePresses=0;this.altPresses=0;this.weapon=-1;}
   bindInput(){
-    window.addEventListener('keydown',e=>{if(['Space','Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)&&this.screen==='playing')e.preventDefault();if(e.code==='Escape'){if(this.screen==='playing')this.pause();else if(this.screen==='watch')this.stopWatch();return;}if(this.screen!=='playing')return;if(e.repeat)return;this.padUsed=false;this.keys.add(e.code);if(e.code===this.settings.abilityKey)this.abilityPressed=true;if(e.code==='KeyE')this.use.press=true;if(e.code==='Digit1')this.weapon=0;if(e.code==='Digit2')this.weapon=1;if(e.code==='KeyB')this.modePressed=true;if(e.code==='KeyP')this.settings.debug=!this.settings.debug;});
+    window.addEventListener('keydown',e=>{if(['Space','Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)&&this.screen==='playing')e.preventDefault();if(e.code==='Escape'){if(this.screen==='inbox')$('inbox-close').click();else if(this.screen==='playing')this.pause();else if(this.screen==='watch')this.stopWatch();return;}if(this.screen!=='playing')return;if(e.repeat)return;this.padUsed=false;this.keys.add(e.code);if(e.code===this.settings.abilityKey)this.abilityPressed=true;if(e.code==='KeyE')this.use.press=true;if(e.code==='Digit1')this.weapon=0;if(e.code==='Digit2')this.weapon=1;if(e.code==='KeyB')this.modePressed=true;if(e.code==='KeyP')this.settings.debug=!this.settings.debug;});
     window.addEventListener('keyup',e=>this.keys.delete(e.code));
     window.addEventListener('mousemove',e=>{if(this.screen==='playing'&&document.pointerLockElement===$('game')){if(this.ignoreMouse){this.ignoreMouse=false;return;}this.angles[1]-=e.movementX*this.settings.sensitivity*.035;this.angles[0]=clamp(this.angles[0]+e.movementY*this.settings.sensitivity*.035*(this.settings.invert?-1:1),-85,85);}});
     $('game').addEventListener('mousedown',e=>{if(this.screen!=='playing')return;if(document.pointerLockElement!==$('game')){const p=$('game').requestPointerLock?.();p?.catch?.(()=>{});return;}if(!this.buttons.has(e.button)){if(e.button===0)this.firePresses=Math.min(8,this.firePresses+1);if(e.button===2)this.altPresses=Math.min(8,this.altPresses+1);}this.buttons.add(e.button);});
@@ -207,7 +234,7 @@ export class App {
   }
   // Menus: D-pad / stick moves focus spatially, A activates, left/right adjusts a focused setting, B goes back.
   menuPad(pads,now){
-    const root=['menu','pause','settings','result','credits','replay'].includes(this.screen)?$('interface'):null,context=root?this.screen:'';
+    const root=['menu','pause','settings','result','credits','replay','inbox'].includes(this.screen)?$('interface'):null,context=root?this.screen:'';
     if(context!==this.navContext){this.navContext=context;this.padNav.disarm();}
     if(!root)return;const actions=this.padNav.sample(pads,now);if(!actions.length)return;
     const items=[...root.querySelectorAll('button,select,input,summary,a[href]')].filter(el=>!el.disabled&&!el.closest('[hidden]')&&el.getClientRects().length);if(!items.length)return;
@@ -215,7 +242,7 @@ export class App {
     const nudge=(el,dir)=>{if(el.tagName==='SELECT'){const i=clamp(el.selectedIndex+dir,0,el.options.length-1);if(i!==el.selectedIndex){el.selectedIndex=i;el.dispatchEvent(new Event('change',{bubbles:true}));}return true;}if(el.tagName==='INPUT'&&el.type==='range'){dir>0?el.stepUp():el.stepDown();el.dispatchEvent(new Event('input',{bubbles:true}));return true;}return false;};
     const focus=el=>{el.focus({preventScroll:true,focusVisible:true});el.classList.add('pad-focus');el.addEventListener('blur',()=>el.classList.remove('pad-focus'),{once:true});el.scrollIntoView?.({block:'nearest'});};
     for(const a of actions){
-      if(a==='back'){if(this.screen==='settings')$('settings-close').click();else if(this.screen==='credits')$('credits-close').click();else if(this.screen==='pause')this.resume();else if(this.screen==='replay')$('replay-close').click();return;}
+      if(a==='back'){if(this.screen==='inbox')$('inbox-close').click();else if(this.screen==='settings')$('settings-close').click();else if(this.screen==='credits')$('credits-close').click();else if(this.screen==='pause')this.resume();else if(this.screen==='replay')$('replay-close').click();return;}
       // The first press lands on the screen's primary action (BEGIN, RESUME, RUN IT AGAIN, SAVE), not the logo link.
       if(!cur){focus(items.find(el=>el.classList.contains('primary'))||items[0]);return;}
       if(a==='confirm'){if(cur.tagName==='SELECT'){cur.selectedIndex=(cur.selectedIndex+1)%cur.options.length;cur.dispatchEvent(new Event('change',{bubbles:true}));}else if(cur.tagName==='INPUT'&&cur.type==='range')nudge(cur,1);else cur.click();return;}
@@ -230,6 +257,7 @@ export class App {
     if(e.type==='shot'){this.audio.fx(e.alt?'cannon':e.weapon?'rifle':'pistol');if(this.fx.lines.length<128)this.fx.lines.push({a:e.origin,b:e.end,color:[1,.66,.23],life:.06});this.fx.burst(e.end,[.95,.66,.25],e.hit?6:3);}
     if(e.type==='hit'){this.hitUntil=t+.12;this.audio.fx('hit',null,.3);}
     if(e.type==='explosion'){this.fx.burst(e.origin,[1,.45,.12],this.settings.reduced?12:50);this.audio.fx('explosion',e.origin);}
+    if(e.type==='warning')this.audio.fx('enemy',null,.6);
     if(e.type==='enemyShot')this.audio.fx('enemy',e.origin,.45);
     if(e.type==='damage'){
       if(Number.isFinite(e.bearing)){
@@ -248,7 +276,16 @@ export class App {
     if(e.type==='stun'&&this.fx.labels.length<32){this.fx.labels.push({origin:e.origin,text:e.text,life:2});}
     if(e.type==='boss'||e.type==='phase'){this.audio.fx('explosion',e.origin||null,.6);this.fx.pulse=1;}
     if(['objective','unlock','core','weaponPickup','mode','boss','phase'].includes(e.type)){this.toast={text:e.text,until:t+5};$('live-message').textContent=e.text;this.audio.fx('pickup');}
-    if(e.type==='drive'){this.toast={text:e.text,until:t+3};this.audio.fx('pickup');}
+    if(e.type==='drive'){
+      const before=this.files;
+      if(!this.watch)this.files=fileDrives(before,this.map.index,g.drives);
+      let text=e.text;
+      if(this.files!==before){
+        text+=' / NEW MEMO';
+        try{localStorage.setItem(INBOX,JSON.stringify(this.files));}catch{text+=' (SESSION)';}
+      }
+      this.toast={text,until:t+3};this.audio.fx('pickup');
+    }
     if(e.type==='repair'){if(this.fx.lines.length<128)this.fx.lines.push({...e,color:[.15,1,.7],life:.45});this.fx.burst(e.b,[.15,1,.7],10);}
     if(e.type==='supply'){this.toast={text:'SUPPLIES RESTORED. NO SUBSCRIPTION REQUIRED.',until:t+2};this.audio.fx('pickup');}
     if(e.type==='victory'||e.type==='defeat')this.end();
@@ -273,7 +310,7 @@ export class App {
     else if(this.screen==='watch'){this.clock.advance(dt,()=>{const w=this.watch;if(!w||this.sim.status!=='playing')return;if(w.index>=w.replay.inputs.length){this.finishWatch();return;}const input=w.replay.inputs[w.index++];if(input.angles)this.angles=[input.angles[0],input.angles[1],0];this.sim.step(input);this.consumeEvents();});this.fx.update(dt);}this.simMs=performance.now()-before;
     // Static overlays retain the last submitted frame. Continue polling
     // controllers and redraw on resize, operation changes and new settings.
-    const frozen=(this.screen==='menu'&&this.settings.reduced)||['pause','result','settings','credits','replay'].includes(this.screen);
+    const frozen=(this.screen==='menu'&&this.settings.reduced)||['pause','result','settings','credits','replay','inbox'].includes(this.screen);
     const key=frozen?[this.screen,this.level,innerWidth,innerHeight,devicePixelRatio,this.settings.resolution,this.settings.reduced,this.settings.bloom,this.settings.fov,this.settings.contrast,this.settings.debug].join('/'):'';
     if(!frozen||key!==this.lastFrame){
       const r0=performance.now();this.render(now/1000);this.hud.draw();this.renderMs=performance.now()-r0;this.frames++;
@@ -283,7 +320,8 @@ export class App {
     requestAnimationFrame(t=>this.frame(t));
   }
   render(time){const r=this.renderer,g=this.sim,p=g?.player;
-    const {rifle:RIFLE_PICKUP,power:POWERUP,relay:RELAYS,core:CORE,extract:EXTRACT,zones,op}=this.map;
+    const {rifle:RIFLE_PICKUP,power:POWERUP,relay:RELAYS,core:CORE,zones,op}=this.map;
+    const EXTRACT=g?.shift?.pass?this.map.spawn:this.map.extract;
     let angles,eye;
     const film=this.settings.reduced?0:g?g.tick/60:time;
     const hero=[zones[0].to-264,(op.doors?.[0]||0)+4,35];
@@ -299,6 +337,7 @@ export class App {
     }
     if(g&&!this.settings.reduced){
       if(!p.unlocked)r.dlights.push({origin:POWERUP,radius:145,color:[1,.57,.17]});
+      if(g.shift?.mark)r.dlights.push({origin:g.shift.mark.origin,radius:213,color:[1,.08,.02]});
       if(g.stage===7)r.dlights.push({origin:EXTRACT,radius:235,color:[.2,1,.6]});
     }
     if(g){for(const pr of g.projectiles.slice(0,6))r.dlights.push({origin:pr.origin,radius:150,color:pr.owner==='player'?[1,.6,.2]:[1,.22,.08]});if(g.tick<p.abilityUntil)r.dlights.push({origin:eye,radius:300,color:[.7,.45,.13]});}
@@ -318,6 +357,7 @@ export class App {
     for(const s of this.signs)if(vis(s.origin,s.model))r.drawBrushModel(s.model,s.origin,[.9,.85,.72],s.origin[1]<0?[0,180,0]:[0,0,0]);
     for(let i=0;i<this.gates.length;i++)if(!g||g.world.movers[i].solid)r.drawBrushModel(this.gates[i],this.map.gates[i].origin,[1,1,1]);
     const decals=[];
+    drawDistrict(r,this.map,this.art,g,film,decals,glow);
     const shadow=(o,size)=>decals.push({origin:[o[0],o[1],1.34],size,tex:this.art.glow,color:[0,.015,.03,.93]});
     const ring=(o,size)=>decals.push({origin:[o[0],o[1],1.42],size,tex:this.art.halo,color:[1,1,1,.84],additive:true});
     if(g){const t=g.tick/60,alpha=clamp(this.clock.accum*60,0,1);

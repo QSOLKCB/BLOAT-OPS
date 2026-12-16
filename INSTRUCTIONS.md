@@ -31,11 +31,19 @@ In menus the D-pad or stick moves between buttons, A selects, left/right changes
 
 ## Choosing an operation
 
-All four operations are available immediately. In 002–004 the rifle is in the entry bay. Enter the amber firmware beacon after clearing the next room. Compliance Auditors periodically repair a nearby ally in sight. A stun interrupts repair. Audit drives restore up to 35 health and, after firmware unlock, 50 charge. Collect all three in one winning run for the special medal. In 001 earn it by stunning five enemies instead. Every operation also awards a clear medal and a medal for winning with under 75 cumulative damage. Healing does not reduce damage already taken.
+All seven operations are available immediately. In 002–007 the rifle is in the entry bay. Enter the amber firmware beacon after clearing the next room. Compliance Auditors periodically repair a nearby ally in sight. A stun interrupts repair. Audit drives restore up to 35 health and, after firmware unlock, 50 charge. Collect all three in one winning run for the special medal. In 001 earn it by stunning five enemies instead. Every operation also awards a clear medal and a medal for winning with under 75 cumulative damage. Healing does not reduce damage already taken.
 
 - **Cloud Eviction** requires six accumulated seconds within the marked ring with the control desk in sight. You can leave and return. The two defence waves and the hold must both finish.
 - **Release Train** requires the three switches in the order marked. Each takes two continuous seconds.
 - **Golden Parachute** requires two audit drives before core shutdown. Backtrack through open doors if necessary. Four waves follow.
+
+- **Return to Sender** has two green parcels. Walk over either one, deliver it to any unused relay and repeat with the remaining parcel. The overhead belt is decorative.
+- **Cold Storage** needs three seconds on each active pad in order and all three waves cleared. Progress holds when you leave a pad. Each completion restores up to 25 health.
+- **Sunset Clause** sends you to the vault after the boss. The pass brings a fresh patrol into Escrow. Get back to the street entrance to win. You may slip past the patrol.
+
+In operations 005–007, the boss marks your position on the floor. Move clear of the red circle before the countdown reaches zero. Stunning the boss cancels a pending strike. Each parcel pickup, completed pad and vault pass replaces the current checkpoint.
+
+Open **Audit Inbox** from the mission brief or pause menu to read recovered memos. Use Previous and Next to change folders. Missing entries identify the sector containing the drive. Collection is cumulative across attempts. Replay playback grants no unlocks.
 
 Hold **Tab** or **View** to inspect the layout while the simulation continues. The map marks supplies in green, drives in cyan and hostiles and closed gates in red. Follow the gold circle to the current objective.
 

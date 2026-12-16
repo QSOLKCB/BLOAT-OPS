@@ -30,7 +30,7 @@ function machine(r,tex,index,moving){
       if(j%5)band('trim',40,60,-.6,-.6,a,a+.105,.1,3);
     }
   }else{
-    const blades=[8,12,6,4][index];
+    const blades=[8,12,6,4,9,14,5][index];
     for(let j=0;j<blades;j++){
       const a=j*2*Math.PI/blades;
       band('alloy',12,60,-6,-2,a,a+4/blades,.44,8);

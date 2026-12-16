@@ -1,5 +1,6 @@
 // Accessibility options produce ordinary tick commands. Replays therefore
 // don't need to store settings, keyboard state or a controller latch.
+import {PAD_TICKS} from './game/shift.js';
 import {interactTarget} from './game/objectives.js';
 
 export function interactCommand(g,controls,held,tap){
@@ -27,5 +28,6 @@ export function waypoint(map,origin,target){
 }
 
 export function checkpointKey(g){
-  return [g.stage,g.wave,g.relays.filter(Boolean).length].join('/');
+  return [g.stage,g.wave,g.relays.filter(Boolean).length,g.shift?.collected,g.shift?.pass,
+    g.map.pads?Math.floor(g.upload/PAD_TICKS):0].join('/');
 }

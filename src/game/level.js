@@ -110,7 +110,7 @@ export function buildLevel(index=0) {
   world.finalize();
   const map = { ...data, world, lights, signs, ambient:[.31,.35,.42], gates };
   // Level definitions are checked in Node as well as at startup.
-  for(const p of [data.spawn,data.rifle,data.power,...data.pickups,...data.drives,...data.encounters.flat().map(e=>[e[1],e[2],25])]) {
+  for(const p of [data.spawn,data.rifle,data.power,...data.pickups,...data.drives,...(data.cargo||[]),...(data.pads||[]),...data.encounters.flat().map(e=>[e[1],e[2],25])]) {
     if(world.trace(p,p,PL_MINS,PL_MAXS,MASK_PLAYER).startsolid) throw new Error('Invalid spawn: '+p);
   }
   return map;

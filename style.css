@@ -40,3 +40,27 @@
   #menu-footer{position:static;width:88vw;margin:auto}
   .dialog{position:fixed}
 }
+
+/* Keep both chapters visible on a 720p landscape display. */
+#roster{padding:18px}
+#progress{color:var(--amber);letter-spacing:0;font-size:11px}
+.chapter{padding:14px 10px 10px;font:bold 10px monospace;letter-spacing:2px;color:var(--amber);border-top:1px solid var(--amber)}
+.operation{padding:12px 10px}
+@media(min-width:901px) and (max-height:780px){
+  .operation{padding:8px 9px}
+  .chapter{padding:10px 9px}
+  .target-line{padding-top:9px;margin-top:10px}
+  .roster-head{padding-bottom:9px}
+}
+#menu #inbox-open{display:flex;justify-content:space-between;align-items:center;padding:10px 0;color:var(--amber);font:bold 11px monospace;border-block:1px solid #acbbd638}
+#file-count{float:none;color:var(--amber)}
+#inbox{width:570px;background:linear-gradient(125deg,#101e2a,#070d16);border:1px solid #697784}
+#inbox h2{font:bold 26px Arial,sans-serif}
+#files article{padding:14px;border-left:2px solid #637487;background:#ffffff08;margin:8px 0}
+#files strong{font:700 11px monospace;letter-spacing:1.5px}
+#files .found{border-color:var(--amber)}
+#files .missing{color:#a2b0c0}
+#files p{margin:5px 0 0;line-height:1.5}
+#inbox nav{display:flex;gap:6px}
+#inbox nav button{width:50%;text-align:center;color:var(--paper);background:#233242;padding:12px;font-weight:bold}
+@media(min-width:901px){#roster{max-height:81vh;overflow:auto}}
